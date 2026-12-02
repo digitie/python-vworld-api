@@ -6,6 +6,15 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
+# 린트·타입 도구는 버전을 고정한다 — 새 규칙이 PR과 무관한 코드에서 CI를 깨지 않게 한다
+# (seoulgokr가 uv.lock으로 고정하는 것과 같은 목적). 올릴 때는 로컬에서 통과를 확인하고 함께 올린다.
+env:
+  RUFF_VERSION: "0.17.6"
+  MYPY_VERSION: "2.4.1"
+
 jobs:
   lint:
     runs-on: ubuntu-latest
@@ -14,7 +23,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: pip install -e ".[dev]"
+      - run: pip install -e ".[dev]" "ruff==${RUFF_VERSION}"
       - run: python -m ruff check .
 
   typecheck:
@@ -24,7 +33,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: pip install -e ".[dev]"
+      - run: pip install -e ".[dev]" "mypy==${MYPY_VERSION}"
       - run: python -m mypy src
 
   test:

@@ -29,6 +29,15 @@ GEOCODE_OK: dict[str, Any] = {
 }
 
 
+REVERSE_OK: dict[str, Any] = {"response": {"status": "OK", "result": []}}
+
+
+def feature_result(*features: dict[str, Any]) -> dict[str, Any]:
+    """2D Data ``GetFeature`` 실제 응답 형태의 ``result`` — ``featureCollection.features``."""
+
+    return {"featureCollection": {"type": "FeatureCollection", "features": list(features)}}
+
+
 def remove_fields(obj: Any, exclude_fields: list[str]) -> Any:
     if isinstance(obj, dict):
         return {

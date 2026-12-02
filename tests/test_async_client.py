@@ -5,7 +5,7 @@ from urllib.parse import parse_qs, urlparse
 
 import pytest
 
-from tests.utils import GEOCODE_OK
+from tests.utils import GEOCODE_OK, REVERSE_OK
 from vworld import VworldClient
 from vworld.exceptions import VworldAuthError, VworldInvalidParameterError
 
@@ -156,8 +156,8 @@ def test_async_search_road(ok_payload, http_mock):
     assert query["query"] == ["판교로"]
 
 
-def test_async_reverse_geocode(ok_payload, http_mock):
-    http_mock.add("GET", BASE + "/req/address", json=ok_payload)
+def test_async_reverse_geocode(http_mock):
+    http_mock.add("GET", BASE + "/req/address", json=REVERSE_OK)
 
     async def run() -> dict:
         async with VworldClient("test-key", retry_backoff=0) as client:
@@ -165,14 +165,14 @@ def test_async_reverse_geocode(ok_payload, http_mock):
 
     payload = asyncio.run(run())
 
-    assert payload == ok_payload
+    assert payload == REVERSE_OK
     query = _query(http_mock.calls[0])
     assert query["request"] == ["getaddress"]
     assert query["point"] == ["127.101313354,37.402352535"]
 
 
-def test_async_reverse_geocode_latlon(ok_payload, http_mock):
-    http_mock.add("GET", BASE + "/req/address", json=ok_payload)
+def test_async_reverse_geocode_latlon(http_mock):
+    http_mock.add("GET", BASE + "/req/address", json=REVERSE_OK)
 
     async def run() -> dict:
         async with VworldClient("test-key", retry_backoff=0) as client:
@@ -180,7 +180,7 @@ def test_async_reverse_geocode_latlon(ok_payload, http_mock):
 
     payload = asyncio.run(run())
 
-    assert payload == ok_payload
+    assert payload == REVERSE_OK
     query = _query(http_mock.calls[0])
     assert query["request"] == ["getaddress"]
     assert query["point"] == ["127.101313354,37.402352535"]

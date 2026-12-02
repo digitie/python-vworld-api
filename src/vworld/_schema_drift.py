@@ -17,6 +17,7 @@
 from __future__ import annotations
 
 import difflib
+import logging
 import warnings
 from collections.abc import Iterable, Mapping
 from typing import Any, Literal
@@ -30,6 +31,10 @@ FieldPaths = Mapping[str, tuple[str, ...]]
 """필드 이름 → 원천 키 경로 alias 목록."""
 
 MAX_UNKNOWN_KEYS = 10
+
+#: 형식 변경은 ``warnings``(기본 필터는 같은 위치 경고를 한 번만 보여 준다)와 별도로
+#: 이 logger에 매번 WARNING으로 남긴다(값 없는 같은 메시지). 장기 수집기는 이 logger를 본다.
+logger = logging.getLogger("vworld")
 
 
 class VworldSchemaDriftWarning(UserWarning):
@@ -121,18 +126,32 @@ def check_schema_drift(
         sorted(present - known), [alias for aliases in missing.values() for alias in aliases]
     )
     error = VworldSchemaDriftError(endpoint, missing, unknown)
+    logger.warning(str(error))
     if mode == "raise":
         raise error
     warnings.warn(str(error), VworldSchemaDriftWarning, stacklevel=3)
 
 
-def ok_result(payload: Mapping[str, Any], endpoint: str) -> Any:
-    """``status`` OK 응답의 ``response.result``. 없으면 형식 변경이다."""
+def ok_result(
+    payload: Mapping[str, Any], endpoint: str, container: type[Mapping[str, Any]] | type[list[Any]]
+) -> Any:
+    """``status`` OK 응답의 ``response.result``.
+
+    없거나 기대한 컨테이너(Search·Geocoder ``getcoord``·GetFeature는 object, ``getaddress``는
+    list)가 아니면 형식 변경이다 — 검사를 건너뛰고 정상 응답으로 돌려주지 않는다.
+    """
 
     root = payload.get("response")
     result = root.get("result") if isinstance(root, Mapping) else None
     if result is None:
         raise VworldServerError(f"{endpoint}: OK response has no response.result")
+    if not isinstance(result, container):
+        expected = "object" if container is Mapping else "list"
+        raise VworldServerError(
+            f"{endpoint}: response.result must be {expected}, got {type(result).__name__}"
+        )
+    if isinstance(result, list) and not all(isinstance(row, Mapping) for row in result):
+        raise VworldServerError(f"{endpoint}: response.result items must be objects")
     return result
 
 

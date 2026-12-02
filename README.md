@@ -239,9 +239,12 @@ REST JSON 응답은 dict 그대로 돌려주지만, 소비자가 읽는 항목 �
 오지 않는 키(`zipcode=False`의 `zipcode`, `simple=True`의 `structure`, `geometry=False`의
 `geometry`)는 검사하지 않는다. 2D Data `properties` 안의 키는 레이어마다 달라 고정하지 않는다.
 기본은 실패이고 `VworldClient(schema_drift="warn")`은 `VworldSchemaDriftWarning`만 낸다.
+형식 변경은 `warnings`(기본 필터는 같은 위치 경고를 한 번만 보여 준다)와 별도로
+`logging.getLogger("vworld")`에 매번 WARNING으로 남는다.
 
 REST JSON 응답의 `response.status`는 `OK`·`NOT_FOUND`·`ERROR` 중 하나여야 한다. 없거나 처음
-보는 값이면, 또는 `OK`인데 `response.result`가 없으면 빈 결과가 아니라 `VworldServerError`다.
+보는 값이면, 또는 `OK`인데 `response.result`가 없거나 컨테이너 형태가 다르면(Search·`getcoord`·
+GetFeature는 object, `getaddress`는 object 목록) 빈 결과가 아니라 `VworldServerError`다.
 2D Data `GetFeature`의 항목은 `result.featureCollection.features`에서 읽는다
 (`response_items()`·`iter_data_feature_items()`).
 

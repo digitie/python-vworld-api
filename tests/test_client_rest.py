@@ -4,7 +4,7 @@ from urllib.parse import parse_qs, urlparse
 
 import pytest
 
-from tests.utils import GEOCODE_OK, feature_item, place_item
+from tests.utils import GEOCODE_OK, REVERSE_OK, feature_item, feature_result, place_item
 from vworld import VworldClient
 from vworld.exceptions import VworldAuthError, VworldInvalidParameterError
 
@@ -135,8 +135,8 @@ async def test_geocode_query_params(client, http_mock):
     assert query["simple"] == ["true"]
 
 
-async def test_reverse_geocode_query_params(client, ok_payload, http_mock):
-    http_mock.add("GET", BASE + "/req/address", json=ok_payload)
+async def test_reverse_geocode_query_params(client, http_mock):
+    http_mock.add("GET", BASE + "/req/address", json=REVERSE_OK)
 
     (await client.reverse_geocode((127.101313354, 37.402352535), type="both", zipcode=False))
 
@@ -253,7 +253,7 @@ async def test_iter_data_feature_pages_preserves_request_params(client, http_moc
                 "status": "OK",
                 "record": {"total": "1", "current": "1"},
                 "page": {"total": "1", "current": "3", "size": "1"},
-                "result": {"items": [feature_item("feature")]},
+                "result": feature_result(feature_item("feature")),
             }
         },
     )
@@ -290,7 +290,7 @@ async def test_iter_data_feature_items_follows_pages_and_caps_items(client, http
                 "status": "OK",
                 "record": {"total": "4", "current": "2"},
                 "page": {"total": "2", "current": "1", "size": "2"},
-                "result": {"items": [feature_item("1"), feature_item("2")]},
+                "result": feature_result(feature_item("1"), feature_item("2")),
             }
         },
     )
@@ -302,7 +302,7 @@ async def test_iter_data_feature_items_follows_pages_and_caps_items(client, http
                 "status": "OK",
                 "record": {"total": "4", "current": "2"},
                 "page": {"total": "2", "current": "2", "size": "2"},
-                "result": {"items": [feature_item("3"), feature_item("4")]},
+                "result": feature_result(feature_item("3"), feature_item("4")),
             }
         },
     )

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from tests.utils import GEOCODE_OK, place_item
+from tests.utils import GEOCODE_OK, REVERSE_OK, place_item
 from vworld import VworldClient
 from vworld.debug import (
     _bool_value,
@@ -57,7 +57,7 @@ async def test_debug_geocode_with_valid_mock_data(http_mock):
 
 
 async def test_debug_reverse_geocode_with_valid_mock_data(http_mock):
-    http_mock.add("GET", BASE + "/req/address", json=_OK_RESPONSE)
+    http_mock.add("GET", BASE + "/req/address", json=REVERSE_OK)
 
     client = VworldClient("test-key", retry_backoff=0)
     run = await debug_reverse_geocode(client, {"point": "127.101313354,37.402352535"})

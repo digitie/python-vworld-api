@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import os
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Mapping
 from enum import Enum
 from pathlib import Path
 from typing import Any, TypeAlias
@@ -523,7 +523,7 @@ class VworldClient:
         search_type = str(params["type"])
         fields = SEARCH_ITEM_FIELDS.get(search_type)
         if fields is not None:
-            ok_result(payload, "/req/search")
+            ok_result(payload, "/req/search", Mapping)
             check_schema_drift(
                 response_items(payload),
                 endpoint=f"/req/search type={search_type}",
@@ -585,9 +585,9 @@ class VworldClient:
             callback=callback,
         )
         payload = await self._require_http().get_json("/req/address", params)
-        result = ok_result(payload, "/req/address getcoord")
+        result = ok_result(payload, "/req/address getcoord", Mapping)
         check_schema_drift(
-            [result] if isinstance(result, dict) else [],
+            [result],
             endpoint="/req/address getcoord",
             fields=GETCOORD_RESULT_FIELDS,
             mode=self.schema_drift,
@@ -625,12 +625,12 @@ class VworldClient:
             callback=callback,
         )
         payload = await self._require_http().get_json("/req/address", params)
-        result = ok_result(payload, "/req/address getaddress")
+        result = ok_result(payload, "/req/address getaddress", list)
         optional = set(GETADDRESS_STRUCTURE) if simple else set()
         if not zipcode:
             optional.add("zipcode")
         check_schema_drift(
-            [row for row in result if isinstance(row, dict)] if isinstance(result, list) else [],
+            result,
             endpoint="/req/address getaddress",
             fields=GETADDRESS_RESULT_FIELDS,
             optional=optional,
@@ -683,7 +683,7 @@ class VworldClient:
             domain,
         )
         payload = await self._require_http().get_json("/req/data", params)
-        ok_result(payload, "/req/data GetFeature")
+        ok_result(payload, "/req/data GetFeature", Mapping)
         optional = set()
         if not geometry:
             optional.add("geometry")

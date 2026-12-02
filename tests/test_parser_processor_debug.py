@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from urllib.parse import parse_qs, urlparse
 
-from tests.utils import place_item
+from tests.utils import feature_result, place_item
 from vworld import VworldClient
 from vworld.debug import debug_get_data_feature, debug_search
 from vworld.parser import parse_search_response
@@ -69,7 +69,7 @@ async def test_debug_data_feature_includes_dataset_catalog_item(http_mock) -> No
                 "status": "OK",
                 "record": {"total": "0", "current": "0"},
                 "page": {"total": "1", "current": "1", "size": "10"},
-                "result": {"items": []},
+                "result": feature_result(),
             }
         },
     )

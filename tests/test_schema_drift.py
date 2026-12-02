@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import json
+import logging
 import pickle
+import warnings
 from copy import deepcopy
 from pathlib import Path
 from typing import Any
@@ -210,3 +212,53 @@ def test_live_fixtures_do_not_carry_the_key() -> None:
         text = path.read_text(encoding="utf-8")
         assert "key=" not in text
         assert deepcopy(json.loads(text))
+
+
+@pytest.mark.parametrize(
+    ("name", "path", "call", "wrong"),
+    [
+        ("getcoord_road", "/req/address", lambda c: c.get_coord("판교역로 166", "road"), []),
+        ("getaddress_both", "/req/address", lambda c: c.get_address((127.1, 37.4)), {}),
+        ("search_place", "/req/search", lambda c: c.search_place("판교역"), []),
+        ("data_feature", "/req/data", lambda c: c.get_data_feature("LT_C_ADEMD_INFO"), []),
+    ],
+)
+async def test_wrong_result_container_raises_instead_of_skipping(
+    client, http_mock, name, path, call, wrong
+) -> None:
+    """``result``의 list/object 형태가 바뀌면 검사를 건너뛰지 않고 오류다."""
+
+    payload = _live(name)
+    payload["response"]["result"] = wrong
+    http_mock.add("GET", BASE + path, json=payload)
+
+    with pytest.raises(VworldServerError, match=r"response\.result must be"):
+        await call(client)
+
+
+async def test_reverse_geocode_rows_must_be_objects(client, http_mock) -> None:
+    payload = _live("getaddress_both")
+    payload["response"]["result"] = ["not-an-object"]
+    http_mock.add("GET", BASE + "/req/address", json=payload)
+
+    with pytest.raises(VworldServerError, match="items must be objects"):
+        await client.get_address((127.1, 37.4))
+
+
+async def test_every_drift_is_logged_not_only_warned_once(http_mock, caplog) -> None:
+    payload = _live("search_place")
+    for item in payload["response"]["result"]["items"]:
+        item.pop("point")
+
+    async with VworldClient(
+        "test-key", retry_backoff=0, max_rps=1000, schema_drift="warn"
+    ) as warn_client:
+        with caplog.at_level(logging.WARNING, logger="vworld"), warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            for _ in range(2):
+                http_mock.add("GET", BASE + "/req/search", json=deepcopy(payload))
+                await warn_client.search_place("판교역")
+
+    records = [r for r in caplog.records if r.name == "vworld" and "point.x" in r.message]
+    assert len(records) == 2
+    assert "판교" not in records[0].message
