@@ -162,7 +162,9 @@ async def test_non_error_or_non_dict_error_envelopes_return_or_raise(http_mock):
         json={"response": {"status": "ERROR", "error": "plain"}},
     )
 
-    assert await _VworldHttp("test-key", retry_backoff=0).get_json("/unknown-status")
+    # 처음 보는 상태 값은 정상 응답이 아니다(형식 변경) — 빈 결과로 돌려주지 않는다.
+    with pytest.raises(VworldServerError, match=r"unexpected response.status"):
+        await _VworldHttp("test-key", retry_backoff=0).get_json("/unknown-status")
     with pytest.raises(VworldServerError):
         (await _VworldHttp("test-key", retry_backoff=0).get_json("/string-error"))
 

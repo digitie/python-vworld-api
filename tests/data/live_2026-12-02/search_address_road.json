@@ -1,0 +1,41 @@
+{
+ "response": {
+  "service": {
+   "name": "search",
+   "version": "2.0",
+   "operation": "search",
+   "time": "39(ms)"
+  },
+  "status": "OK",
+  "record": {
+   "total": "1",
+   "current": "1"
+  },
+  "page": {
+   "total": "1",
+   "current": "1",
+   "size": "3"
+  },
+  "result": {
+   "crs": "EPSG:4326",
+   "type": "address",
+   "items": [
+    {
+     "id": "4113511000105320000",
+     "address": {
+      "zipcode": "13529",
+      "category": "road",
+      "road": "경기도 성남시 분당구 판교역로 166 (백현동)",
+      "parcel": "백현동 532",
+      "bldnm": "카카오 판교 아지트",
+      "bldnmdc": ""
+     },
+     "point": {
+      "x": "127.11036690771286",
+      "y": "37.395440832217275"
+     }
+    }
+   ]
+  }
+ }
+}

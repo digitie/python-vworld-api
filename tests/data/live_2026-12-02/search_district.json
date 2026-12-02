@@ -1,0 +1,35 @@
+{
+ "response": {
+  "service": {
+   "name": "search",
+   "version": "2.0",
+   "operation": "search",
+   "time": "23(ms)"
+  },
+  "status": "OK",
+  "record": {
+   "total": "1",
+   "current": "1"
+  },
+  "page": {
+   "total": "1",
+   "current": "1",
+   "size": "3"
+  },
+  "result": {
+   "crs": "EPSG:4326",
+   "type": "district",
+   "items": [
+    {
+     "id": "41135109",
+     "title": "경기도 성남시 분당구 삼평동",
+     "geometry": "http://map.vworld.kr/data/geojson/district/41135109.geojson",
+     "point": {
+      "x": "127.1163078",
+      "y": "37.40612665"
+     }
+    }
+   ]
+  }
+ }
+}

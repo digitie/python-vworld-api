@@ -1,0 +1,44 @@
+{
+ "response": {
+  "service": {
+   "name": "search",
+   "version": "2.0",
+   "operation": "search",
+   "time": "24(ms)"
+  },
+  "status": "OK",
+  "record": {
+   "total": "14",
+   "current": "3"
+  },
+  "page": {
+   "total": "5",
+   "current": "1",
+   "size": "3"
+  },
+  "result": {
+   "crs": "EPSG:4326",
+   "type": "road",
+   "items": [
+    {
+     "id": "411333179025",
+     "title": "판교역로",
+     "district": "경기도 성남시 중원구,경기도 성남시 중원구(중앙동)",
+     "geometry": "http://map.vworld.kr/data/geojson/road/411333179025.geojson"
+    },
+    {
+     "id": "411353179025",
+     "title": "판교역로",
+     "district": "경기도 성남시 분당구,경기도 성남시 분당구(삼평동),경기도 성남시 분당구(백현동)",
+     "geometry": "http://map.vworld.kr/data/geojson/road/411353179025.geojson"
+    },
+    {
+     "id": "411354340424",
+     "title": "판교역로10번길",
+     "district": "경기도 성남시 분당구,경기도 성남시 분당구(백현동)",
+     "geometry": "http://map.vworld.kr/data/geojson/road/411354340424.geojson"
+    }
+   ]
+  }
+ }
+}

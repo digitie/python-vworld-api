@@ -227,6 +227,27 @@ print(url)
 # https://api.vworld.kr/req/wmts/1.0.0/{key}/Base/11/793/1746.png
 ```
 
+## 원천 형식 변경 감지
+
+REST JSON 응답은 dict 그대로 돌려주지만, 소비자가 읽는 항목 키는 라이브러리가 고정해 두고 응답마다
+검사한다 — Search `items`(유형별 `title`·`category`·`address.road`·`point.x` …), Geocoder
+`getcoord` `result.point`, `getaddress` `result[].text`·`structure.*`, 2D Data `features`의
+`type`·`id`·`geometry`·`properties`. 응답 항목이 1개 이상인데 어떤 기대 키가 **모든 항목에서**
+없으면 `VworldSchemaDriftError`(`VworldServerError` 하위)를 낸다. 값이 빈 키, 일부 항목에만
+없는 희소 키, 처음 보는 새 키는 실패 사유가 아니다. 오류의 `endpoint`·`missing`·`unknown_keys`
+(사라진 이름과 닮은 키 먼저, 최대 10개)는 키 이름만 담고 값은 담지 않는다. 요청 옵션 때문에
+오지 않는 키(`zipcode=False`의 `zipcode`, `simple=True`의 `structure`, `geometry=False`의
+`geometry`)는 검사하지 않는다. 2D Data `properties` 안의 키는 레이어마다 달라 고정하지 않는다.
+기본은 실패이고 `VworldClient(schema_drift="warn")`은 `VworldSchemaDriftWarning`만 낸다.
+형식 변경은 `warnings`(기본 필터는 같은 위치 경고를 한 번만 보여 준다)와 별도로
+`logging.getLogger("vworld")`에 매번 WARNING으로 남는다.
+
+REST JSON 응답의 `response.status`는 `OK`·`NOT_FOUND`·`ERROR` 중 하나여야 한다. 없거나 처음
+보는 값이면, 또는 `OK`인데 `response.result`가 없거나 컨테이너 형태가 다르면(Search·`getcoord`·
+GetFeature는 object, `getaddress`는 object 목록) 빈 결과가 아니라 `VworldServerError`다.
+2D Data `GetFeature`의 항목은 `result.featureCollection.features`에서 읽는다
+(`response_items()`·`iter_data_feature_items()`).
+
 ## 개발 검증
 
 ```bash

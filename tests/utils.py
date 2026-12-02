@@ -3,6 +3,41 @@ from __future__ import annotations
 from typing import Any
 
 
+def place_item(item_id: str) -> dict[str, Any]:
+    """Search ``type=place`` 항목 — 실제 응답의 키를 모두 싣는다(형식 변경 검사 통과)."""
+
+    return {
+        "id": item_id,
+        "title": "",
+        "category": "",
+        "address": {"road": "", "parcel": ""},
+        "point": {"x": "", "y": ""},
+    }
+
+
+def feature_item(item_id: str) -> dict[str, Any]:
+    """2D Data ``GetFeature`` 항목(GeoJSON feature)."""
+
+    return {"type": "Feature", "id": item_id, "geometry": None, "properties": {}}
+
+
+GEOCODE_OK: dict[str, Any] = {
+    "response": {
+        "status": "OK",
+        "result": {"crs": "EPSG:4326", "point": {"x": "127.1", "y": "37.4"}},
+    }
+}
+
+
+REVERSE_OK: dict[str, Any] = {"response": {"status": "OK", "result": []}}
+
+
+def feature_result(*features: dict[str, Any]) -> dict[str, Any]:
+    """2D Data ``GetFeature`` 실제 응답 형태의 ``result`` — ``featureCollection.features``."""
+
+    return {"featureCollection": {"type": "FeatureCollection", "features": list(features)}}
+
+
 def remove_fields(obj: Any, exclude_fields: list[str]) -> Any:
     if isinstance(obj, dict):
         return {

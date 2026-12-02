@@ -1,0 +1,43 @@
+{
+ "response": {
+  "service": {
+   "name": "data",
+   "version": "2.0",
+   "operation": "GetFeature",
+   "time": "69(ms)"
+  },
+  "status": "OK",
+  "record": {
+   "total": "1",
+   "current": "1"
+  },
+  "page": {
+   "total": "1",
+   "current": "1",
+   "size": "2"
+  },
+  "result": {
+   "featureCollection": {
+    "type": "FeatureCollection",
+    "bbox": [
+     0.0,
+     0.0,
+     -1.0,
+     -1.0
+    ],
+    "features": [
+     {
+      "type": "Feature",
+      "properties": {
+       "emd_eng_nm": "Baekhyeon-dong",
+       "emd_kor_nm": "백현동",
+       "full_nm": "경기도 성남시 분당구 백현동",
+       "emd_cd": "41135110"
+      },
+      "id": "LT_C_ADEMD_INFO.549"
+     }
+    ]
+   }
+  }
+ }
+}

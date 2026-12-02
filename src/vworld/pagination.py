@@ -82,6 +82,8 @@ def next_page_no(payload: Mapping[str, Any]) -> int | None:
 def response_items(payload: Mapping[str, Any]) -> list[dict[str, Any]]:
     """``response.result.items``를 dict 목록으로 반환합니다.
 
+    2D Data ``GetFeature``는 ``items`` 대신 ``featureCollection.features``를 싣는다.
+
     VWorld JSON은 보통 ``items``를 목록으로 반환하지만, XML 형태를 옮긴
     JSON에서는 ``items.item``으로 나타날 수 있습니다. 두 형태를 여기서
     같은 구조로 정규화합니다.
@@ -92,6 +94,13 @@ def response_items(payload: Mapping[str, Any]) -> list[dict[str, Any]]:
         return []
     if not isinstance(result, Mapping):
         raise VworldServerError("response.result must be an object")
+    collection = result.get("featureCollection")
+    if "items" not in result and isinstance(collection, Mapping):
+        # 2D Data ``GetFeature``는 ``items``가 아니라 GeoJSON ``featureCollection.features``다
+        # (2026-12-02 실측). 예전에는 이 경로를 몰라 항목을 빈 목록으로 돌려줬다.
+        return _normalize_items(
+            collection.get("features"), "response.result.featureCollection.features"
+        )
     return _normalize_items(result.get("items"), "response.result.items")
 
 

@@ -5,6 +5,7 @@ import asyncio
 import httpx
 import pytest
 
+from tests.utils import place_item
 from vworld import AsyncTokenBucket, VworldClient, debug_search
 from vworld.exceptions import VworldAuthError
 
@@ -25,7 +26,7 @@ def payload(page=1, query="query"):
             "status": "OK",
             "record": {"total": "2", "current": "1"},
             "page": {"total": "2", "current": str(page), "size": "1"},
-            "result": {"items": [{"id": query}]},
+            "result": {"items": [place_item(query)]},
         }
     }
 
