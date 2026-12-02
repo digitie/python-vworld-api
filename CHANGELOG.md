@@ -13,6 +13,9 @@
   항목을 하나도 돌려주지 않았다.
 - REST JSON 응답에 `response`가 없거나 `status`가 없거나 처음 보는 값이면, 또는 `OK`인데
   `result`가 없으면 정상 응답으로 돌려주지 않고 `VworldServerError`를 낸다.
+- GitHub Actions CI(`.github/workflows/ci.yml`)를 추가한다 — ruff·mypy(Python 3.11)와
+  pytest(`-m "not live"`, Python 3.10~3.13). python-krex-api와 같은 형태다. 이를 위해 기존
+  `metadata.py`의 `RUF036`(타입 합집합에서 `None` 위치)을 고쳤다.
 
 ## 미출시 — 호환성 변경
 
