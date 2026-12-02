@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from urllib.parse import parse_qs, urlparse
 
+from tests.utils import place_item
 from vworld import VworldClient
 from vworld.debug import debug_get_data_feature, debug_search
 from vworld.parser import parse_search_response
@@ -37,7 +38,7 @@ async def test_debug_search_captures_request_response_and_processed_result(http_
                 "status": "OK",
                 "record": {"total": "1", "current": "1"},
                 "page": {"total": "1", "current": "1", "size": "10"},
-                "result": {"items": [{"id": "one"}]},
+                "result": {"items": [place_item("one")]},
             }
         },
     )
@@ -53,7 +54,7 @@ async def test_debug_search_captures_request_response_and_processed_result(http_
     assert "key" not in run.request["query"]
     assert run.response["status_code"] == 200
     assert run.processed is not None
-    assert run.processed.items == [{"id": "one"}]
+    assert run.processed.items == [place_item("one")]
     assert run.catalog is not None
     assert run.catalog.function == "search"
     assert run.error is None

@@ -24,6 +24,17 @@ from ._params import (
     validate_zoom,
 )
 from ._ratelimit import AsyncTokenBucket
+from ._schema_drift import (
+    DATA_FEATURE_FIELDS,
+    GETADDRESS_RESULT_FIELDS,
+    GETADDRESS_STRUCTURE,
+    GETCOORD_RESULT_FIELDS,
+    SEARCH_ITEM_FIELDS,
+    SchemaDriftMode,
+    check_schema_drift,
+    ok_result,
+    validate_mode,
+)
 from .exceptions import VworldAuthError, VworldInvalidParameterError
 from .models import (
     AddressCategory,
@@ -412,7 +423,14 @@ class VworldClient:
         session: Any | None = None,
         max_rps: float = 5.0,
         rate_limiter: AsyncTokenBucket | None = None,
+        schema_drift: SchemaDriftMode = "raise",
     ) -> None:
+        """``schema_drift``: 응답 항목 전체에서 기대 키가 사라졌을 때(형식 변경)의 처리.
+
+        기본 ``"raise"``는 :class:`vworld.VworldSchemaDriftError`, ``"warn"``은
+        :class:`vworld.VworldSchemaDriftWarning`만 내고 응답을 그대로 돌려준다.
+        """
+        self.schema_drift = validate_mode(schema_drift)
         self.rate_limiter = rate_limiter if rate_limiter is not None else AsyncTokenBucket(max_rps)
         self.api_key = (
             _normalize_api_key(api_key)
@@ -501,7 +519,18 @@ class VworldClient:
             crs=crs,
             callback=callback,
         )
-        return await self._require_http().get_json("/req/search", params)
+        payload = await self._require_http().get_json("/req/search", params)
+        search_type = str(params["type"])
+        fields = SEARCH_ITEM_FIELDS.get(search_type)
+        if fields is not None:
+            ok_result(payload, "/req/search")
+            check_schema_drift(
+                response_items(payload),
+                endpoint=f"/req/search type={search_type}",
+                fields=fields,
+                mode=self.schema_drift,
+            )
+        return payload
 
     async def search_place(self, query: str, **kwargs: Any) -> JsonObject:
         """Search places such as buildings, facilities, agencies, and stores."""
@@ -555,7 +584,15 @@ class VworldClient:
             crs=crs,
             callback=callback,
         )
-        return await self._require_http().get_json("/req/address", params)
+        payload = await self._require_http().get_json("/req/address", params)
+        result = ok_result(payload, "/req/address getcoord")
+        check_schema_drift(
+            [result] if isinstance(result, dict) else [],
+            endpoint="/req/address getcoord",
+            fields=GETCOORD_RESULT_FIELDS,
+            mode=self.schema_drift,
+        )
+        return payload
 
     async def geocode(
         self,
@@ -587,7 +624,19 @@ class VworldClient:
             crs=crs,
             callback=callback,
         )
-        return await self._require_http().get_json("/req/address", params)
+        payload = await self._require_http().get_json("/req/address", params)
+        result = ok_result(payload, "/req/address getaddress")
+        optional = set(GETADDRESS_STRUCTURE) if simple else set()
+        if not zipcode:
+            optional.add("zipcode")
+        check_schema_drift(
+            [row for row in result if isinstance(row, dict)] if isinstance(result, list) else [],
+            endpoint="/req/address getaddress",
+            fields=GETADDRESS_RESULT_FIELDS,
+            optional=optional,
+            mode=self.schema_drift,
+        )
+        return payload
 
     async def reverse_geocode(self, point_value: PointLike, **kwargs: Any) -> JsonObject:
         """Alias for :meth:`get_address`."""
@@ -633,7 +682,21 @@ class VworldClient:
             ),
             domain,
         )
-        return await self._require_http().get_json("/req/data", params)
+        payload = await self._require_http().get_json("/req/data", params)
+        ok_result(payload, "/req/data GetFeature")
+        optional = set()
+        if not geometry:
+            optional.add("geometry")
+        if not attribute:
+            optional.add("properties")
+        check_schema_drift(
+            response_items(payload),
+            endpoint=f"/req/data GetFeature data={data}",
+            fields=DATA_FEATURE_FIELDS,
+            optional=optional,
+            mode=self.schema_drift,
+        )
+        return payload
 
     async def get_data_feature_type(
         self,

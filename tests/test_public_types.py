@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from urllib.parse import parse_qs, urlparse
 
+from tests.utils import GEOCODE_OK
 from vworld import (
     AddressCategory,
     AddressType,
@@ -21,6 +22,9 @@ from vworld import (
 
 BASE = "https://api.vworld.kr"
 
+_SEARCH_OK = {"response": {"status": "OK", "result": {"items": []}}}
+_REVERSE_OK = {"response": {"status": "OK", "result": []}}
+
 
 def _query(call) -> dict[str, list[str]]:
     return parse_qs(urlparse(str(call.request.url)).query)
@@ -37,7 +41,7 @@ def test_response_models_are_public_imports():
 
 
 async def test_search_accepts_enums_and_bbox_model(http_mock):
-    http_mock.add("GET", BASE + "/req/search", json={"response": {"status": "OK"}})
+    http_mock.add("GET", BASE + "/req/search", json=_SEARCH_OK)
     client = VworldClient("test-key", retry_backoff=0)
 
     (
@@ -58,9 +62,9 @@ async def test_search_accepts_enums_and_bbox_model(http_mock):
 
 
 async def test_geocoder_accepts_enums_and_latlon_helpers(http_mock):
-    http_mock.add("GET", BASE + "/req/address", json={"response": {"status": "OK"}})
-    http_mock.add("GET", BASE + "/req/address", json={"response": {"status": "OK"}})
-    http_mock.add("GET", BASE + "/req/address", json={"response": {"status": "OK"}})
+    http_mock.add("GET", BASE + "/req/address", json=GEOCODE_OK)
+    http_mock.add("GET", BASE + "/req/address", json=_REVERSE_OK)
+    http_mock.add("GET", BASE + "/req/address", json=_REVERSE_OK)
     client = VworldClient("test-key", retry_backoff=0)
 
     (await client.geocode("pangyo-ro 242", type=AddressType.ROAD))
@@ -78,7 +82,7 @@ async def test_geocoder_accepts_enums_and_latlon_helpers(http_mock):
 
 
 async def test_search_district_accepts_enum_category(http_mock):
-    http_mock.add("GET", BASE + "/req/search", json={"response": {"status": "OK"}})
+    http_mock.add("GET", BASE + "/req/search", json=_SEARCH_OK)
     client = VworldClient("test-key", retry_backoff=0)
 
     (await client.search_district("pangyo", category=DistrictCategory.LEVEL3))

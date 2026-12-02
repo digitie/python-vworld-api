@@ -1,0 +1,65 @@
+{
+ "response": {
+  "service": {
+   "name": "search",
+   "version": "2.0",
+   "operation": "search",
+   "time": "33(ms)"
+  },
+  "status": "OK",
+  "record": {
+   "total": "201",
+   "current": "3"
+  },
+  "page": {
+   "total": "67",
+   "current": "1",
+   "size": "3"
+  },
+  "result": {
+   "crs": "EPSG:4326",
+   "type": "place",
+   "items": [
+    {
+     "id": "POI010000009FQ65L",
+     "title": "판교역",
+     "category": "철도시설 > 철도/지하철 > 기타철도역",
+     "address": {
+      "road": "",
+      "parcel": ""
+     },
+     "point": {
+      "x": "127.02188637245774",
+      "y": "38.6086465416586"
+     }
+    },
+    {
+     "id": "POI01000000BROO0A",
+     "title": "판교역",
+     "category": "철도시설 > 철도/지하철 > 일반철도역",
+     "address": {
+      "road": "경기도 성남시 분당구 판교역로 160",
+      "parcel": "경기도 성남시 분당구 백현동 534-1 공"
+     },
+     "point": {
+      "x": "127.11113499964587",
+      "y": "37.39479800110567"
+     }
+    },
+    {
+     "id": "POI01000000BZWLYL",
+     "title": "판교역",
+     "category": "철도시설 > 철도/지하철",
+     "address": {
+      "road": "",
+      "parcel": "충청남도 서천군 판교면 저산리 305-34 철"
+     },
+     "point": {
+      "x": "126.67851326879901",
+      "y": "36.158315938061705"
+     }
+    }
+   ]
+  }
+ }
+}

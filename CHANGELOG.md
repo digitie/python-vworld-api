@@ -1,5 +1,19 @@
 # 변경 기록
 
+## 미출시 — 형식 변경 감지
+
+- Search·Geocoder(`getcoord`·`getaddress`)·2D Data `GetFeature` 응답의 항목 키를 고정 표로
+  검사한다. 응답 항목 전체에서 기대 키가 사라지면 `VworldSchemaDriftError`
+  (`VworldServerError` 하위, `endpoint`·`missing`·`unknown_keys`, 값은 싣지 않음)를 낸다.
+  값이 빈 키·희소 키·새 키는 정상이다. 기본은 실패이고 `VworldClient(schema_drift="warn")`은
+  `VworldSchemaDriftWarning`만 낸다. 2026-12-02 실제 응답 10종을
+  `tests/data/live_2026-12-02/`에 오프라인 표본으로 둔다.
+- **수정**: `response_items()`·`iter_data_feature_items()`가 2D Data `GetFeature` 응답의
+  `result.featureCollection.features`를 읽는다. 예전에는 `result.items`만 찾아 실제 응답에서
+  항목을 하나도 돌려주지 않았다.
+- REST JSON 응답에 `response`가 없거나 `status`가 없거나 처음 보는 값이면, 또는 `OK`인데
+  `result`가 없으면 정상 응답으로 돌려주지 않고 `VworldServerError`를 낸다.
+
 ## 미출시 — 호환성 변경
 
 동기 VworldClient와 Async 접두사 클라이언트를 native async VworldClient 하나로 통합했다. 호출은 await, 페이지는 async for, 종료는 async with/aclose를 사용한다. max_rps/rate_limiter와 공통 AsyncTokenBucket을 공개한다. debug/UI·예제를 전환하고 동시 응답 수집과 주입 세션 수명을 보장한다.

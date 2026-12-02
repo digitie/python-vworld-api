@@ -1,0 +1,55 @@
+{
+ "response": {
+  "service": {
+   "name": "address",
+   "version": "2.0",
+   "operation": "getaddress",
+   "time": "23(ms)"
+  },
+  "status": "OK",
+  "input": {
+   "point": {
+    "x": "127.1112",
+    "y": "37.3948"
+   },
+   "crs": "EPSG:4326",
+   "type": "both"
+  },
+  "result": [
+   {
+    "zipcode": "13529",
+    "type": "parcel",
+    "text": "경기도 성남시 분당구 백현동 534-1",
+    "structure": {
+     "level0": "대한민국",
+     "level1": "경기도",
+     "level2": "성남시 분당구",
+     "level3": "",
+     "level4L": "백현동",
+     "level4LC": "4113511000",
+     "level4A": "백현동",
+     "level4AC": "4113565700",
+     "level5": "534-1공",
+     "detail": ""
+    }
+   },
+   {
+    "zipcode": "13529",
+    "type": "road",
+    "text": "경기도 성남시 분당구 판교역로 160 (백현동)",
+    "structure": {
+     "level0": "대한민국",
+     "level1": "경기도",
+     "level2": "성남시 분당구",
+     "level3": "백현동",
+     "level4L": "판교역로",
+     "level4LC": "3179025",
+     "level4A": "백현동",
+     "level4AC": "4113565700",
+     "level5": "160",
+     "detail": ""
+    }
+   }
+  ]
+ }
+}

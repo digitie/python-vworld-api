@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import pytest
 
+from tests.utils import GEOCODE_OK, place_item
 from vworld import VworldClient
 from vworld.debug import (
     _bool_value,
@@ -17,7 +18,7 @@ BASE = "https://api.vworld.kr"
 _OK_RESPONSE = {
     "response": {
         "status": "OK",
-        "result": {"items": [{"id": "1"}]},
+        "result": {"items": [place_item("1")]},
         "record": {"total": "1", "current": "1"},
         "page": {"total": "1", "current": "1", "size": "10"},
     }
@@ -39,12 +40,12 @@ async def test_debug_search_with_valid_mock_data(http_mock):
     assert run.input["query"] == "판교"
     assert run.error is None
     assert run.processed is not None
-    assert run.processed.items == [{"id": "1"}]
+    assert run.processed.items == [place_item("1")]
     assert len(run.trace) >= 2
 
 
 async def test_debug_geocode_with_valid_mock_data(http_mock):
-    http_mock.add("GET", BASE + "/req/address", json=_OK_RESPONSE)
+    http_mock.add("GET", BASE + "/req/address", json=GEOCODE_OK)
 
     client = VworldClient("test-key", retry_backoff=0)
     run = await debug_geocode(client, {"address": "판교로 242"})

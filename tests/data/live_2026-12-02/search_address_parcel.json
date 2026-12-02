@@ -1,0 +1,54 @@
+{
+ "response": {
+  "service": {
+   "name": "search",
+   "version": "2.0",
+   "operation": "search",
+   "time": "34(ms)"
+  },
+  "status": "OK",
+  "record": {
+   "total": "2",
+   "current": "2"
+  },
+  "page": {
+   "total": "1",
+   "current": "1",
+   "size": "3"
+  },
+  "result": {
+   "crs": "EPSG:4326",
+   "type": "address",
+   "items": [
+    {
+     "id": "4113510900106810000",
+     "address": {
+      "zipcode": "13494",
+      "category": "parcel",
+      "road": "판교역로 235",
+      "parcel": "경기도 성남시 분당구 삼평동 681",
+      "bldnm": "에이치스퀘어 엔동"
+     },
+     "point": {
+      "x": "127.1086481465037",
+      "y": "37.40204392497924"
+     }
+    },
+    {
+     "id": "4113510900106810001",
+     "address": {
+      "zipcode": "",
+      "category": "parcel",
+      "road": "",
+      "parcel": "경기도 성남시 분당구 삼평동 681-1",
+      "bldnm": ""
+     },
+     "point": {
+      "x": "127.10772461868112",
+      "y": "37.40206501397035"
+     }
+    }
+   ]
+  }
+ }
+}

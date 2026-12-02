@@ -5,6 +5,7 @@ from urllib.parse import parse_qs, urlparse
 
 import pytest
 
+from tests.utils import GEOCODE_OK
 from vworld import VworldClient
 from vworld.exceptions import VworldAuthError, VworldInvalidParameterError
 
@@ -31,8 +32,8 @@ def test_async_search_uses_httpx_and_returns_payload(ok_payload, http_mock):
     assert query["size"] == ["1"]
 
 
-def test_sync_client_aio_factory_returns_async_client(ok_payload, http_mock):
-    http_mock.add("GET", BASE + "/req/address", json=ok_payload)
+def test_sync_client_aio_factory_returns_async_client(http_mock):
+    http_mock.add("GET", BASE + "/req/address", json=GEOCODE_OK)
 
     async def run() -> dict:
         async with VworldClient(api_key="test-key", retry_backoff=0) as client:
@@ -40,7 +41,7 @@ def test_sync_client_aio_factory_returns_async_client(ok_payload, http_mock):
 
     payload = asyncio.run(run())
 
-    assert payload == ok_payload
+    assert payload == GEOCODE_OK
     query = _query(http_mock.calls[0])
     assert query["request"] == ["getcoord"]
     assert query["address"] == ["판교로 242"]

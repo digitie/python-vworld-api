@@ -1,6 +1,7 @@
 """Python client for VWorld HTTP APIs."""
 
 from ._ratelimit import AsyncTokenBucket
+from ._schema_drift import SchemaDriftMode, VworldSchemaDriftWarning
 from .catalog import (
     API_CATALOG,
     API_CATALOG_BY_FUNCTION,
@@ -32,6 +33,7 @@ from .exceptions import (
     VworldNetworkError,
     VworldNoDataError,
     VworldRateLimitError,
+    VworldSchemaDriftError,
     VworldServerError,
 )
 from .metadata import (
@@ -119,6 +121,7 @@ __all__ = [
     "PointLike",
     "ProcessedVworldResponse",
     "ReverseGeocodeType",
+    "SchemaDriftMode",
     "SearchType",
     "StaticMapBase",
     "TextResponse",
@@ -133,6 +136,8 @@ __all__ = [
     "VworldParsedResponse",
     "VworldRateLimitError",
     "VworldResponseMetadata",
+    "VworldSchemaDriftError",
+    "VworldSchemaDriftWarning",
     "VworldServerError",
     "bbox_from_latlon",
     "data_service_label",

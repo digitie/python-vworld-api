@@ -101,6 +101,7 @@ class _VworldHttp:
             _raise_for_http_status(response)
             data = _json_object(response)
             _raise_for_vworld_status(data)
+            _require_ok_status(data)
             return data
 
     async def get_bytes(
@@ -260,6 +261,22 @@ def _raise_for_vworld_status(data: dict[str, Any]) -> None:
     if code in {"SYSTEM_ERROR", "UNKNOWN_ERROR"}:
         raise VworldServerError(message)
     raise VworldServerError(message)
+
+
+def _require_ok_status(data: dict[str, Any]) -> None:
+    """REST JSON 응답은 ``response.status``가 OK·NOT_FOUND·ERROR 중 하나다.
+
+    ``_raise_for_vworld_status``는 NOT_FOUND·ERROR를 예외로 바꾸고 나머지는 통과시킨다.
+    ``response``가 없거나 상태 값이 처음 보는 것이면 형식이 바뀐 것이다 — 정상 응답으로
+    돌려주면 소비자는 ``result``가 비었다고 읽는다.
+    """
+
+    root = data.get("response")
+    if not isinstance(root, dict):
+        raise VworldServerError("response must be an object")
+    status = str(root.get("status", "")).upper()
+    if status != "OK":
+        raise VworldServerError(f"unexpected response.status: {status or '<missing>'}")
 
 
 def _content_type(response: Any) -> str | None:
