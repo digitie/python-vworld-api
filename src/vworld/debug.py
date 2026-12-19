@@ -16,7 +16,7 @@ from .catalog import (
     get_data_service,
 )
 from .client import VworldClient
-from .exceptions import VworldError
+from .exceptions import VworldError, VworldInvalidParameterError
 from .metadata import (
     raw_to_json_safe,
     redact_credentials_in_text,
@@ -86,7 +86,7 @@ async def run_debug_function(
     except KeyError as exc:
         available = ", ".join(sorted(_DEBUG_RUNNERS))
         message = f"Unknown debug function: {function_name}. Available: {available}"
-        raise ValueError(message) from exc
+        raise VworldInvalidParameterError(message) from exc
     return await runner(client, input_data)
 
 
@@ -160,7 +160,10 @@ async def _invoke_json(
         )
     if data_service is not None:
         trace.append(f"Dataset: {data_service.name} ({data_service.service_id})")
-    normalized_input = raw_to_json_safe(dict(input_data))
+    normalized_input = _redact_debug_value(
+        raw_to_json_safe(sanitize_request_params(input_data)),
+        client.api_key or "",
+    )
     try:
         http = client._require_http()
     except Exception as exc:
@@ -248,13 +251,13 @@ def _record_call(response: Any, elapsed_ms: float, api_key: str) -> _RecordedCal
         request={
             "method": "GET",
             "url": _redact_text(redact_credentials_in_text(url), api_key),
-            "endpoint": urlsplit(url).path,
+            "endpoint": _redact_text(redact_credentials_in_text(urlsplit(url).path), api_key),
             "query": request_params_from_url(url),
-            "headers": _headers(getattr(request, "headers", {})),
+            "headers": _headers(getattr(request, "headers", {}), api_key),
         },
         response={
             "status_code": int(getattr(response, "status_code", 0)),
-            "headers": _headers(getattr(response, "headers", {})),
+            "headers": _headers(getattr(response, "headers", {}), api_key),
             "body": raw_to_json_safe(body),
             "elapsed_ms": elapsed_ms,
         },
@@ -296,16 +299,25 @@ def _last_response_body(calls: list[_RecordedCall]) -> JsonObject | None:
     return body if isinstance(body, dict) else None
 
 
-def _headers(headers: Any) -> dict[str, str]:
+_SENSITIVE_HEADERS = {
+    "authorization",
+    "proxy-authorization",
+    "x-api-key",
+    "cookie",
+    "set-cookie",
+}
+
+
+def _headers(headers: Any, api_key: str = "") -> dict[str, str]:
     if not isinstance(headers, Mapping):
         return {}
     result: dict[str, str] = {}
     for key, value in sanitize_request_params(headers).items():
         text_key = str(key)
-        if text_key.lower() in {"authorization", "x-api-key"}:
+        if text_key.lower() in _SENSITIVE_HEADERS:
             result[text_key] = "***"
         else:
-            result[text_key] = str(value)
+            result[text_key] = _redact_text(redact_credentials_in_text(str(value)), api_key)
     return result
 
 
@@ -342,10 +354,10 @@ async def _call_search(client: VworldClient, input_data: Mapping[str, Any]) -> J
     return await client.search(
         query,
         search_type,
-        category=_optional_text(input_data.get("category")),
+        category=_structured_or_text(input_data.get("category")),
         size=_int_value(input_data.get("size"), 10),
         page=_int_value(input_data.get("page"), 1),
-        bbox=_optional_text(input_data.get("bbox")),
+        bbox=_structured_or_text(input_data.get("bbox")),
         crs=_text(input_data.get("crs")) or "EPSG:4326",
         callback=_optional_text(input_data.get("callback")),
     )
@@ -363,8 +375,14 @@ async def _call_geocode(client: VworldClient, input_data: Mapping[str, Any]) -> 
 
 
 async def _call_reverse_geocode(client: VworldClient, input_data: Mapping[str, Any]) -> JsonObject:
+    point_raw = input_data.get("point")
+    point_value: Any = (
+        _required_text(input_data, "point")
+        if point_raw is None or isinstance(point_raw, str)
+        else point_raw
+    )
     return await client.reverse_geocode(
-        _required_text(input_data, "point"),
+        point_value,
         type=_text(input_data.get("type")) or "both",
         zipcode=_bool_value(input_data.get("zipcode"), True),
         simple=_bool_value(input_data.get("simple"), False),
@@ -377,8 +395,8 @@ async def _call_get_data_feature(client: VworldClient, input_data: Mapping[str, 
     return await client.get_data_feature(
         _required_text(input_data, "data"),
         geom_filter=_optional_text(input_data.get("geom_filter")),
-        attr_filter=_optional_text(input_data.get("attr_filter")),
-        columns=_optional_text(input_data.get("columns")),
+        attr_filter=_structured_or_text(input_data.get("attr_filter")),
+        columns=_structured_or_text(input_data.get("columns")),
         geometry=_bool_value(input_data.get("geometry"), True),
         attribute=_bool_value(input_data.get("attribute"), True),
         buffer=_number_or_none(input_data.get("buffer")),
@@ -388,6 +406,15 @@ async def _call_get_data_feature(client: VworldClient, input_data: Mapping[str, 
         callback=_optional_text(input_data.get("callback")),
         domain=_optional_text(input_data.get("domain")),
     )
+
+
+def _structured_or_text(value: Any) -> Any:
+    if value is None:
+        return None
+    if isinstance(value, str):
+        text = value.strip()
+        return text if text != "" else None
+    return value
 
 
 def _required_text(input_data: Mapping[str, Any], name: str) -> str:
@@ -407,10 +434,26 @@ def _text(value: Any) -> str:
 
 
 def _int_value(value: Any, default: int) -> int:
+    if value is None:
+        return default
+    if isinstance(value, bool):
+        raise VworldInvalidParameterError("integer parameter must not be a boolean")
+    if isinstance(value, int):
+        return value
+    if isinstance(value, float):
+        if value.is_integer():
+            return int(value)
+        raise VworldInvalidParameterError(f"expected integer value, got {value!r}")
     text = _text(value)
     if text == "":
         return default
-    return int(text)
+    try:
+        return int(text)
+    except ValueError:
+        number = float(text)
+        if number.is_integer():
+            return int(number)
+        raise VworldInvalidParameterError(f"expected integer value, got {value!r}") from None
 
 
 def _number_or_none(value: Any) -> int | float | None:
@@ -446,7 +489,7 @@ _DEBUG_RUNNERS: dict[str, Callable[[VworldClient, Mapping[str, Any]], Awaitable[
 
 def _redact_debug_value(value: Any, api_key: str) -> Any:
     if isinstance(value, str):
-        return _redact_text(value, api_key)
+        return _redact_text(redact_credentials_in_text(value), api_key)
     if isinstance(value, dict):
         return {key: _redact_debug_value(item, api_key) for key, item in value.items()}
     if isinstance(value, list):

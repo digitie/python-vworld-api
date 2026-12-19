@@ -6,6 +6,8 @@ import asyncio
 import math
 import time
 
+from .exceptions import VworldInvalidParameterError
+
 
 class AsyncTokenBucket:
     """한 이벤트 루프에서 FIFO 순서로 토큰을 배분한다.
@@ -18,14 +20,16 @@ class AsyncTokenBucket:
 
     def __init__(self, max_rps: float = 5.0, capacity: float | None = None) -> None:
         if isinstance(max_rps, bool) or not math.isfinite(max_rps) or max_rps <= 0:
-            raise ValueError("max_rps must be a finite number greater than 0")
+            raise VworldInvalidParameterError("max_rps must be a finite number greater than 0")
         resolved_capacity = max(1.0, max_rps) if capacity is None else capacity
         if (
             isinstance(resolved_capacity, bool)
             or not math.isfinite(resolved_capacity)
             or resolved_capacity < 1
         ):
-            raise ValueError("capacity must be a finite number greater than or equal to 1")
+            raise VworldInvalidParameterError(
+                "capacity must be a finite number greater than or equal to 1"
+            )
         self._max_rps = float(max_rps)
         self._capacity = float(resolved_capacity)
         self._tokens = self._capacity

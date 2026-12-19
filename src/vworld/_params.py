@@ -46,26 +46,40 @@ def bbox(value: BBoxLike | None) -> str | None:
     if value is None:
         return None
     if isinstance(value, str):
+        parts = [part.strip() for part in value.split(",")]
+        if len(parts) != 4:
+            raise VworldInvalidParameterError("bbox must contain minx, miny, maxx, maxy")
+        nums = _require_finite(parts, "bbox")
+        if nums[0] > nums[2]:
+            raise VworldInvalidParameterError("minx must be less than or equal to maxx")
+        if nums[1] > nums[3]:
+            raise VworldInvalidParameterError("miny must be less than or equal to maxy")
         return value
     if isinstance(value, BBox):
         value = value.as_tuple()
     if len(value) != 4:
         raise VworldInvalidParameterError("bbox must contain minx, miny, maxx, maxy")
-    _require_finite(value, "bbox")
-    return ",".join(_format_number(part) for part in value)
+    nums = _require_finite(value, "bbox")
+    if nums[0] > nums[2]:
+        raise VworldInvalidParameterError("minx must be less than or equal to maxx")
+    if nums[1] > nums[3]:
+        raise VworldInvalidParameterError("miny must be less than or equal to maxy")
+    return ",".join(_format_number(part) for part in nums)
 
 
 def point(value: PointLike) -> str:
     if isinstance(value, str):
-        if "," not in value:
+        parts = [part.strip() for part in value.split(",")]
+        if len(parts) != 2:
             raise VworldInvalidParameterError("point must use the 'x,y' format")
+        _require_finite(parts, "point")
         return value
     if isinstance(value, (LatLon, LonLat)):
         value = value.as_xy()
     if len(value) != 2:
         raise VworldInvalidParameterError("point must contain x and y")
-    _require_finite(value, "point")
-    return ",".join(_format_number(part) for part in value)
+    nums = _require_finite(value, "point")
+    return ",".join(_format_number(part) for part in nums)
 
 
 def pixel_size(value: str | tuple[int, int]) -> str:
@@ -113,10 +127,19 @@ def validate_static_size(size_value: tuple[int, int] | str) -> None:
         raise VworldInvalidParameterError("static map size must not exceed 1024,1024")
 
 
-def _require_finite(values: Iterable[float], name: str) -> None:
+def _require_finite(values: Iterable[Any], name: str) -> list[float]:
+    numbers: list[float] = []
     for value in values:
-        if not isfinite(float(value)):
+        if isinstance(value, bool):
+            raise VworldInvalidParameterError(f"{name} values must be finite numbers")
+        try:
+            number = float(value)
+        except (TypeError, ValueError) as exc:
+            raise VworldInvalidParameterError(f"{name} values must be finite numbers") from exc
+        if not isfinite(number):
             raise VworldInvalidParameterError(f"{name} values must be finite")
+        numbers.append(number)
+    return numbers
 
 
 def _format_number(value: float) -> str:

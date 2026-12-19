@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 import os
-from collections.abc import AsyncIterator, Mapping
+from collections.abc import AsyncIterator, Mapping, Sequence
 from enum import Enum
 from pathlib import Path
-from typing import Any, TypeAlias
-from urllib.parse import quote
+from typing import Any, Literal, TypeAlias
+from urllib.parse import quote, urlencode
 
 from ._http import _VworldHttp
 from ._params import (
@@ -35,7 +35,15 @@ from ._schema_drift import (
     ok_result,
     validate_mode,
 )
-from .exceptions import VworldAuthError, VworldInvalidParameterError
+from .admin_boundary import (
+    AdminBoundaryLevel,
+    AdminBoundarySource,
+    _make_admin_boundary_data_params,
+    _make_admin_boundary_ogc_params,
+    get_admin_boundary_dataset,
+    normalize_admin_feature_collection,
+)
+from .exceptions import VworldAuthError, VworldInvalidParameterError, VworldNoDataError
 from .models import (
     AddressCategory,
     AddressType,
@@ -51,6 +59,8 @@ from .models import (
     StaticMapBase,
     TextResponse,
     TileLayer,
+    _require_lat,
+    _require_lon,
 )
 from .pagination import iter_pages as iter_vworld_pages
 from .pagination import response_items
@@ -88,6 +98,91 @@ _TILE_EXTENSIONS: dict[str, str] = {
     TileLayer.SATELLITE.value: "jpeg",
 }
 
+OverseasSatelliteCategory = Literal["cities", "disaster"]
+OverseasSatelliteEndpoint = Literal["wmts", "ogc-tiles"]
+OverseasSatelliteFormat = Literal["png", "jpeg"]
+
+VWORLD_OVERSEAS_SATELLITE_MAX_ZOOM: dict[OverseasSatelliteCategory, int] = {
+    "cities": 18,
+    "disaster": 16,
+}
+
+
+def _validate_path_segment(value: str | int, field_name: str) -> str:
+    trimmed = str(value).strip()
+    if not trimmed or trimmed in {".", ".."} or "/" in trimmed or "\\" in trimmed:
+        raise VworldInvalidParameterError(f"invalid path segment for {field_name}: {value!r}")
+    return trimmed
+
+
+def _normalize_overseas_satellite_args(
+    category: str,
+    year: int | str,
+    city: str,
+    tile_format: str,
+    endpoint: str,
+) -> tuple[OverseasSatelliteCategory, str, str, OverseasSatelliteFormat, OverseasSatelliteEndpoint]:
+    normalized_category = category.strip().lower()
+    if normalized_category not in ("cities", "disaster"):
+        raise VworldInvalidParameterError("category must be 'cities' or 'disaster'")
+    safe_category: OverseasSatelliteCategory = (
+        "disaster" if normalized_category == "disaster" else "cities"
+    )
+    safe_year = _validate_path_segment(year, "year")
+    safe_city = _validate_path_segment(city, "city")
+    normalized_format = tile_format.strip().lower()
+    if normalized_format not in ("png", "jpeg"):
+        raise VworldInvalidParameterError("format must be 'png' or 'jpeg'")
+    safe_format: OverseasSatelliteFormat = "jpeg" if normalized_format == "jpeg" else "png"
+    normalized_endpoint = endpoint.strip().lower()
+    if normalized_endpoint not in ("wmts", "ogc-tiles"):
+        raise VworldInvalidParameterError("endpoint must be 'wmts' or 'ogc-tiles'")
+    safe_endpoint: OverseasSatelliteEndpoint = (
+        "ogc-tiles" if normalized_endpoint == "ogc-tiles" else "wmts"
+    )
+    return safe_category, safe_year, safe_city, safe_format, safe_endpoint
+
+
+def overseas_satellite_tile_url_template(
+    api_key: str,
+    *,
+    category: OverseasSatelliteCategory,
+    year: int | str,
+    city: str,
+    format: OverseasSatelliteFormat = "png",
+    endpoint: OverseasSatelliteEndpoint = "wmts",
+    domain: str | None = None,
+) -> str:
+    """해외 위성영상 테마 36종(``cities``/``disaster``) 타일 URL 템플릿을 생성합니다.
+
+    - ``wmts`` (기본): ``.../{z}/{x}/{y}.{ext}`` (열/행 ``x/y`` 순서)
+    - ``ogc-tiles``: ``.../WebMercatorQuad/{z}/{y}/{x}?f=image%2F{ext}&key={key}``
+      (행/열 ``y/x`` 순서)
+    """
+
+    key_clean = _normalize_api_key(api_key)
+    if not key_clean:
+        raise VworldInvalidParameterError("api_key must not be empty")
+    safe_category, safe_year, safe_city, safe_format, safe_endpoint = (
+        _normalize_overseas_satellite_args(category, year, city, format, endpoint)
+    )
+    encoded_year = quote(safe_year, safe="")
+    encoded_city = quote(safe_city, safe="")
+    if safe_endpoint == "ogc-tiles":
+        collection_id = f"{safe_category}_{encoded_year}_{encoded_city}"
+        query: list[tuple[str, str]] = [("f", f"image/{safe_format}"), ("key", key_clean)]
+        if domain is not None and domain.strip():
+            query.append(("domain", domain.strip()))
+        return (
+            f"{_VworldHttp.BASE_URL}/ogc/tiles/collections/{collection_id}"
+            f"/tiles/WebMercatorQuad/{{z}}/{{y}}/{{x}}?{urlencode(query)}"
+        )
+    encoded_key = quote(key_clean, safe="")
+    return (
+        f"{_VworldHttp.BASE_URL}/req/wmts/1.0.0/{encoded_key}/Satellite/themes/"
+        f"{safe_category}/{encoded_year}/{encoded_city}/{{z}}/{{x}}/{{y}}.{safe_format}"
+    )
+
 
 def _attr_filter(value: str | list[str] | tuple[str, ...] | None) -> str | None:
     if value is None or isinstance(value, str):
@@ -120,7 +215,7 @@ def _make_search_params(
     crs: str | Crs,
     callback: str | None,
 ) -> JsonObject:
-    if not query:
+    if not query or not query.strip():
         raise VworldInvalidParameterError("query must not be empty")
     normalized_type = _text_value(type).lower()
     if normalized_type not in {"place", "address", "district", "road"}:
@@ -155,7 +250,7 @@ def _make_get_coord_params(
     crs: str | Crs,
     callback: str | None,
 ) -> JsonObject:
-    if not address:
+    if not address or not address.strip():
         raise VworldInvalidParameterError("address must not be empty")
     normalized_type = _text_value(type).lower()
     if normalized_type not in {"road", "parcel"}:
@@ -216,7 +311,7 @@ def _make_data_feature_params(
     crs: str | Crs,
     callback: str | None,
 ) -> JsonObject:
-    if not data:
+    if not data or not data.strip():
         raise VworldInvalidParameterError("data must not be empty")
     validate_page_size(size)
     validate_page(page)
@@ -246,7 +341,7 @@ def _make_data_feature_type_params(
     crs: str | Crs,
     callback: str | None,
 ) -> JsonObject:
-    if not data:
+    if not data or not data.strip():
         raise VworldInvalidParameterError("data must not be empty")
     return {
         "service": "data",
@@ -268,7 +363,7 @@ def _make_legend_params(
     type: str | LegendType = LegendType.ALL,
     format: str | ImageFormat = ImageFormat.PNG,
 ) -> JsonObject:
-    if not layer:
+    if not layer or not layer.strip():
         raise VworldInvalidParameterError("layer must not be empty")
     type_value = _text_value(type).upper()
     if type_value not in {"ALL", "LAYER", "SUB"}:
@@ -334,11 +429,14 @@ def _make_wms_get_map_params(
 ) -> JsonObject:
     if width <= 0 or height <= 0:
         raise VworldInvalidParameterError("width and height must be positive")
+    layers_csv = csv(layers)
+    if not layers_csv or not layers_csv.strip():
+        raise VworldInvalidParameterError("layers must not be empty")
     return {
         "SERVICE": "WMS",
         "REQUEST": "GetMap",
         "VERSION": version,
-        "LAYERS": csv(layers),
+        "LAYERS": layers_csv,
         "STYLES": csv(styles),
         "CRS": crs,
         "BBOX": bbox_param(bbox),
@@ -393,9 +491,13 @@ def _read_env_file(path: str | os.PathLike[str]) -> dict[str, str]:
     values: dict[str, str] = {}
     if not env_path.exists():
         return values
-    for raw_line in env_path.read_text(encoding="utf-8").splitlines():
+    for raw_line in env_path.read_text(encoding="utf-8-sig").splitlines():
         line = raw_line.strip()
         if not line or line.startswith("#") or "=" not in line:
+            continue
+        if line.startswith("export "):
+            line = line[7:].strip()
+        if "=" not in line:
             continue
         key, value = line.split("=", 1)
         values[key.strip()] = value.strip().strip('"').strip("'")
@@ -626,7 +728,7 @@ class VworldClient:
         )
         payload = await self._require_http().get_json("/req/address", params)
         result = ok_result(payload, "/req/address getaddress", list)
-        optional = set(GETADDRESS_STRUCTURE) if simple else set()
+        optional = set(GETADDRESS_STRUCTURE) | {"type"} if simple else set()
         if not zipcode:
             optional.add("zipcode")
         check_schema_drift(
@@ -646,7 +748,9 @@ class VworldClient:
     async def reverse_geocode_latlon(self, lat: float, lon: float, **kwargs: Any) -> JsonObject:
         """WGS84 위도/경도 값을 비동기 좌표 주소 변환 API에 전달한다."""
 
-        return await self.get_address((lon, lat), **kwargs)
+        valid_lat = _require_lat(lat)
+        valid_lon = _require_lon(lon)
+        return await self.get_address((valid_lon, valid_lat), **kwargs)
 
     async def get_data_feature(
         self,
@@ -771,13 +875,19 @@ class VworldClient:
             raise VworldInvalidParameterError("width and height must be positive")
         if i < 0 or j < 0:
             raise VworldInvalidParameterError("i and j must be non-negative")
+        layers_csv = csv(layers)
+        query_layers_csv = csv(query_layers)
+        if not layers_csv or not layers_csv.strip():
+            raise VworldInvalidParameterError("layers must not be empty")
+        if not query_layers_csv or not query_layers_csv.strip():
+            raise VworldInvalidParameterError("query_layers must not be empty")
         params = self._with_domain(
             {
                 "SERVICE": "WMS",
                 "REQUEST": "GetFeatureInfo",
                 "VERSION": version,
-                "LAYERS": csv(layers),
-                "QUERY_LAYERS": csv(query_layers),
+                "LAYERS": layers_csv,
+                "QUERY_LAYERS": query_layers_csv,
                 "STYLES": csv(styles),
                 "CRS": crs,
                 "BBOX": bbox_param(bbox),
@@ -824,12 +934,15 @@ class VworldClient:
     ) -> TextResponse:
         """Call WFS ``DescribeFeatureType`` asynchronously."""
 
+        type_name_csv = csv(type_name)
+        if not type_name_csv or not type_name_csv.strip():
+            raise VworldInvalidParameterError("type_name must not be empty")
         params = self._with_domain(
             {
                 "SERVICE": "WFS",
                 "REQUEST": "DescribeFeatureType",
                 "VERSION": version,
-                "TYPENAME": csv(type_name),
+                "TYPENAME": type_name_csv,
                 "OUTPUTFORMAT": output_format,
             },
             domain,
@@ -855,12 +968,15 @@ class VworldClient:
 
         if max_features is not None and max_features < 1:
             raise VworldInvalidParameterError("max_features must be at least 1")
+        type_name_csv = csv(type_name)
+        if not type_name_csv or not type_name_csv.strip():
+            raise VworldInvalidParameterError("type_name must not be empty")
         params = self._with_domain(
             {
                 "SERVICE": "WFS",
                 "REQUEST": "GetFeature",
                 "VERSION": version,
-                "TYPENAME": csv(type_name),
+                "TYPENAME": type_name_csv,
                 "BBOX": bbox_param(bbox),
                 "PROPERTYNAME": csv(property_name),
                 "MAXFEATURES": max_features,
@@ -950,12 +1066,16 @@ class VworldClient:
     async def static_map_latlon(self, lat: float, lon: float, **kwargs: Any) -> BinaryResponse:
         """WGS84 위도/경도 중심점으로 StaticMap을 비동기 호출한다."""
 
-        return await self.static_map(center=(lon, lat), **kwargs)
+        valid_lat = _require_lat(lat)
+        valid_lon = _require_lon(lon)
+        return await self.static_map(center=(valid_lon, valid_lat), **kwargs)
 
     def static_map_latlon_url(self, lat: float, lon: float, **kwargs: Any) -> str:
         """WGS84 위도/경도 중심점으로 StaticMap URL을 만든다."""
 
-        return self.static_map_url(center=(lon, lat), **kwargs)
+        valid_lat = _require_lat(lat)
+        valid_lon = _require_lon(lon)
+        return self.static_map_url(center=(valid_lon, valid_lat), **kwargs)
 
     def wmts_tile_url(
         self,
@@ -994,15 +1114,18 @@ class VworldClient:
     ) -> str:
         """Build a WMTS overseas satellite theme tile URL."""
 
+        safe_category = _validate_path_segment(category, "category")
+        safe_year = _validate_path_segment(year, "year")
+        safe_city = _validate_path_segment(city, "city")
         _validate_theme_tile(tile_matrix, tile_row, tile_col, tile_type)
         return self._tile_url(
             "wmts",
             (
                 TileLayer.SATELLITE.value,
                 "themes",
-                category,
-                str(year),
-                city,
+                safe_category,
+                safe_year,
+                safe_city,
                 str(tile_matrix),
                 str(tile_row),
                 f"{tile_col}.{tile_type}",
@@ -1013,6 +1136,163 @@ class VworldClient:
         """Fetch a WMTS overseas satellite theme tile asynchronously."""
 
         return await self._fetch_absolute(self.wmts_theme_tile_url(*args, **kwargs))
+
+    def overseas_satellite_tile_url(
+        self,
+        category: OverseasSatelliteCategory,
+        year: int | str,
+        city: str,
+        z: int,
+        x: int,
+        y: int,
+        *,
+        format: OverseasSatelliteFormat = "png",
+        endpoint: OverseasSatelliteEndpoint = "wmts",
+        domain: str | None = None,
+    ) -> str:
+        """해외 위성영상 테마 36종(``cities``/``disaster``) 타일 URL을 생성합니다.
+
+        - ``wmts`` (기본): ``/req/wmts/1.0.0/{key}/Satellite/themes/.../{z}/{x}/{y}.{ext}``
+        - ``ogc-tiles``: ``/ogc/tiles/collections/{cat}_{year}_{city}/tiles/WebMercatorQuad/...``
+        """
+
+        safe_category, safe_year, safe_city, safe_format, safe_endpoint = (
+            _normalize_overseas_satellite_args(category, year, city, format, endpoint)
+        )
+        max_zoom = VWORLD_OVERSEAS_SATELLITE_MAX_ZOOM[safe_category]
+        validate_zoom(z, min_zoom=0, max_zoom=max_zoom)
+        if x < 0 or y < 0:
+            raise VworldInvalidParameterError("x and y must be non-negative")
+        http = self._require_http()
+        if safe_endpoint == "ogc-tiles":
+            collection_id = (
+                f"{safe_category}_{quote(safe_year, safe='')}_{quote(safe_city, safe='')}"
+            )
+            params = self._with_domain({"f": f"image/{safe_format}"}, domain)
+            return http.build_url(
+                f"/ogc/tiles/collections/{collection_id}/tiles/WebMercatorQuad/{z}/{y}/{x}",
+                params,
+            )
+        return self._tile_url(
+            "wmts",
+            (
+                TileLayer.SATELLITE.value,
+                "themes",
+                safe_category,
+                safe_year,
+                safe_city,
+                str(z),
+                str(x),
+                f"{y}.{safe_format}",
+            ),
+        )
+
+    async def get_overseas_satellite_tile(
+        self,
+        category: OverseasSatelliteCategory,
+        year: int | str,
+        city: str,
+        z: int,
+        x: int,
+        y: int,
+        *,
+        format: OverseasSatelliteFormat = "png",
+        endpoint: OverseasSatelliteEndpoint = "wmts",
+        domain: str | None = None,
+    ) -> BinaryResponse:
+        """해외 위성영상 테마(``wmts`` 또는 ``ogc-tiles``) 타일을 비동기로 조회합니다."""
+
+        url = self.overseas_satellite_tile_url(
+            category,
+            year,
+            city,
+            z,
+            x,
+            y,
+            format=format,
+            endpoint=endpoint,
+            domain=domain,
+        )
+        if endpoint == "ogc-tiles":
+            safe_category, safe_year, safe_city, safe_format, _ = (
+                _normalize_overseas_satellite_args(category, year, city, format, endpoint)
+            )
+            collection_id = (
+                f"{safe_category}_{quote(safe_year, safe='')}_{quote(safe_city, safe='')}"
+            )
+            params = self._with_domain({"f": f"image/{safe_format}"}, domain)
+            content, content_type = await self._require_http().get_bytes(
+                f"/ogc/tiles/collections/{collection_id}/tiles/WebMercatorQuad/{z}/{y}/{x}",
+                params,
+            )
+            return BinaryResponse(content=content, content_type=content_type)
+        return await self._fetch_absolute(url)
+
+    def admin_boundary_url(
+        self,
+        level: AdminBoundaryLevel,
+        *,
+        source: AdminBoundarySource = "ogc",
+        bbox: BBoxLike | None = None,
+        codes: Sequence[str] | None = None,
+        limit: int = 200,
+        crs: str | Crs = _DEFAULT_CRS,
+        page: int = 1,
+        domain: str | None = None,
+    ) -> str:
+        """행정구역 경계(``sido``/``sigg``/``emd``/``ri``) 조회 URL을 생성합니다."""
+
+        meta = get_admin_boundary_dataset(level)
+        if source == "ogc":
+            path, params = _make_admin_boundary_ogc_params(
+                meta, bbox=bbox, codes=codes, limit=limit, crs=crs, page=page
+            )
+            return self._require_http().build_url(path, self._with_domain(params, domain))
+        if source == "data-api":
+            params = _make_admin_boundary_data_params(
+                meta, bbox=bbox, codes=codes, limit=limit, crs=crs, page=page
+            )
+            return self._require_http().build_url("/req/data", self._with_domain(params, domain))
+        raise VworldInvalidParameterError("source must be 'ogc' or 'data-api'")
+
+    async def get_admin_boundaries(
+        self,
+        level: AdminBoundaryLevel,
+        *,
+        source: AdminBoundarySource = "ogc",
+        bbox: BBoxLike | None = None,
+        codes: Sequence[str] | None = None,
+        limit: int = 200,
+        crs: str | Crs = _DEFAULT_CRS,
+        page: int = 1,
+        domain: str | None = None,
+    ) -> JsonObject:
+        """행정구역 경계를 조회하고 ``maplibre-vworld-react`` 호환 GeoJSON으로 정규화합니다."""
+
+        meta = get_admin_boundary_dataset(level)
+        if source == "ogc":
+            path, params = _make_admin_boundary_ogc_params(
+                meta, bbox=bbox, codes=codes, limit=limit, crs=crs, page=page
+            )
+            raw = await self._require_http().get_json(
+                path,
+                self._with_domain(params, domain),
+                require_vworld_envelope=False,
+            )
+            return normalize_admin_feature_collection(raw, meta.level)
+        if source == "data-api":
+            params = _make_admin_boundary_data_params(
+                meta, bbox=bbox, codes=codes, limit=limit, crs=crs, page=page
+            )
+            try:
+                raw = await self._require_http().get_json(
+                    "/req/data",
+                    self._with_domain(params, domain),
+                )
+            except VworldNoDataError:
+                return {"type": "FeatureCollection", "features": []}
+            return normalize_admin_feature_collection(raw, meta.level)
+        raise VworldInvalidParameterError("source must be 'ogc' or 'data-api'")
 
     def wmts_capabilities_url(self) -> str:
         """Build the WMTS GetCapabilities URL."""
@@ -1071,15 +1351,18 @@ class VworldClient:
     ) -> str:
         """Build a TMS overseas satellite theme tile URL."""
 
+        safe_category = _validate_path_segment(category, "category")
+        safe_year = _validate_path_segment(year, "year")
+        safe_city = _validate_path_segment(city, "city")
         _validate_theme_tile(tile_matrix, tile_row, tile_col, tile_type)
         return self._tile_url(
             "tms",
             (
                 TileLayer.SATELLITE.value,
                 "themes",
-                category,
-                str(year),
-                city,
+                safe_category,
+                safe_year,
+                safe_city,
                 str(tile_matrix),
                 str(tile_row),
                 f"{tile_col}.{tile_type}",
@@ -1093,6 +1376,8 @@ class VworldClient:
 
     def _tile_url(self, service: str, parts: tuple[str, ...]) -> str:
         http = self._require_http()
+        for part in parts:
+            _validate_path_segment(part, "tile_path")
         encoded = "/".join(quote(part, safe=".") for part in parts)
         suffix = f"/{encoded}" if encoded else ""
         return f"{http.BASE_URL}/req/{service}/1.0.0/{quote(http.api_key, safe='')}{suffix}"

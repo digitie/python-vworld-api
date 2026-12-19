@@ -1,5 +1,12 @@
 # 작업 기록
 
+## 2026-12-20 — 보안·계약 감사 수정 및 maplibre-vworld-react PR #38 정렬
+
+- 보안·마스킹 강화: `build_rest_url`/`_build_url`/`_get`의 cross-origin URL 차단 및 이중 `?` 쿼리 병합 수정, WMTS/TMS 테마 타일 경로 세그먼트 traversal 차단, `DebugRun`의 `input`/헤더/`Cookie`/`Set-Cookie`/`endpoint` 마스킹 보강, `redact_credentials_in_text`의 벡터 타일 경로(`/req/wmts/vector/...`) 및 `apikey`/`api-key`/`auth-key`/`service-key` 마스킹 확장.
+- 계약·엣지케이스 수정: JSONP `callback` 언래핑, `iter_pages`의 단조 증가 페이지 검증 및 `VworldNoDataError` 정상 종료, `*_latlon` WGS84 범위 검증, `VworldInvalidParameterError(VworldError, ValueError)` 계층 통일, `make_cache_key`의 Pydantic 모델/`set` 지원, `request_params_from_url`의 중복 키 보존, `.env` UTF-8 BOM/`export ` 처리, 바이너리 이미지 `.text` 디코딩 생략, `TooManyRedirects` 즉시 실패, Windows `ZoneInfo("Asia/Seoul")` 폴백 추가.
+- `maplibre-vworld-react` 정렬 기능 추가: 해외 위성영상 테마(`wmts`/`ogc-tiles`, `VWORLD_OVERSEAS_SATELLITE_MAX_ZOOM`, `overseas_satellite_tile_url_template`, `overseas_satellite_tile_url`, `get_overseas_satellite_tile`) 및 Track B 행정구역 경계(`src/vworld/admin_boundary.py`, `ADMIN_BOUNDARY_DATASETS`, `resolve_admin_level_for_zoom`, `sanitize_admin_codes`, `normalize_admin_feature_collection`, `admin_boundary_url`, `get_admin_boundaries`).
+- 라이브 E2E 테스트 보강(`VworldSchemaDriftError` 숨김 방지, 검색 4종/지오코더/타일/해외위성/행정경계/디버그 마스킹 검증) 및 시크릿 게이트 워크플로(`.github/workflows/live-e2e.yml`) 추가.
+
 ## 2026-09-14 — async-only와 공통 TPS
 
 native async 클라이언트 통합, 페이지·디버그·UI 전환, 공통 버킷과 리다이렉트 과금, 취소·소유권·디버그 동시성 검증을 추가했다. 독립 리뷰와 live 결과는 별도 검증 문서에 기록한다.

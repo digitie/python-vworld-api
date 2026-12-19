@@ -6,7 +6,7 @@ from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
 from dataclasses import dataclass
 from typing import Any, TypeVar
 
-from .exceptions import VworldInvalidParameterError, VworldServerError
+from .exceptions import VworldInvalidParameterError, VworldNoDataError, VworldServerError
 
 TPage = TypeVar("TPage", bound=Mapping[str, Any])
 
@@ -128,7 +128,10 @@ async def iter_pages(
     pages_seen = 0
     items_seen = 0
     while pages_seen < max_pages:
-        payload = await fetch_page(page_no)
+        try:
+            payload = await fetch_page(page_no)
+        except VworldNoDataError:
+            return
         yield payload
 
         pages_seen += 1
@@ -137,7 +140,7 @@ async def iter_pages(
             return
 
         next_page = next_page_no(payload)
-        if next_page is None:
+        if next_page is None or next_page <= page_no:
             return
         page_no = next_page
 

@@ -27,9 +27,12 @@ _CREDENTIAL_PARAM_NAMES = {
     "service_key",
 }
 _CREDENTIAL_TEXT_RE = re.compile(
-    r"(?i)\b(api_key|auth_key|authKey|key|service_key|serviceKey)=([^&#\s]+)"
+    r"(?i)\b(api[-_]?key|auth[-_]?key|service[-_]?key|key)=([^&#\s\"'`)\]]+)"
 )
-_TILE_KEY_RE = re.compile(r"(?i)(/req/(?:wmts|tms)/1\.0\.0/)([^/?#]+)")
+_TILE_KEY_RE = re.compile(
+    r"(?i)(/req/(?:wmts/(?:1\.0\.0|vector/getTile|vector/getStyle|vector)|tms/1\.0\.0)/)"
+    r"([^/?#\s\"'`)\]]+)(?=[/?#\s\"'`)\]]|$)"
+)
 
 
 class VworldResponseMetadata(BaseModel):
@@ -87,7 +90,15 @@ def request_params_from_url(url: str) -> dict[str, Any]:
     query = urlsplit(url).query
     if not query:
         return {}
-    return sanitize_request_params(dict(parse_qsl(query, keep_blank_values=True)))
+    grouped: dict[str, Any] = {}
+    for key, value in parse_qsl(query, keep_blank_values=True):
+        if key not in grouped:
+            grouped[key] = value
+        elif isinstance(grouped[key], list):
+            grouped[key].append(value)
+        else:
+            grouped[key] = [grouped[key], value]
+    return sanitize_request_params(grouped)
 
 
 def make_response_metadata(
@@ -129,6 +140,8 @@ def to_json_safe_raw(value: Any) -> JsonValue:
 
     if value is None or isinstance(value, bool | int | float | str):
         return value
+    if isinstance(value, BaseModel):
+        return to_json_safe_raw(value.model_dump())
     if isinstance(value, Enum):
         return str(value.value)
     if isinstance(value, datetime | date | time):
@@ -154,10 +167,15 @@ def _sanitize_value(value: Any) -> Any:
 
 
 def _canonical_jsonable(value: Any) -> Any:
+    if isinstance(value, BaseModel):
+        return _canonical_jsonable(value.model_dump(mode="json"))
     if isinstance(value, Mapping):
         return {str(key): _canonical_jsonable(value[key]) for key in sorted(value, key=str)}
     if isinstance(value, list | tuple):
         return [_canonical_jsonable(item) for item in value]
+    if isinstance(value, set | frozenset):
+        items = [_canonical_jsonable(item) for item in value]
+        return sorted(items, key=lambda item: json.dumps(item, ensure_ascii=False, sort_keys=True))
     if isinstance(value, datetime | date | time):
         return value.isoformat()
     if isinstance(value, Enum):

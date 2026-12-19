@@ -6,11 +6,11 @@ import json
 import re
 from collections.abc import Mapping
 from dataclasses import asdict, is_dataclass
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from enum import Enum
 from pathlib import Path
 from typing import Any
-from zoneinfo import ZoneInfo
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import BaseModel
 
@@ -111,7 +111,7 @@ def save_fixture(
         "processed": redact_sensitive(jsonable(processed_result)),
         "assertion": dict(assertion or _default_assertion()),
         "meta": {
-            "created_at": datetime.now(ZoneInfo("Asia/Seoul")).isoformat(),
+            "created_at": datetime.now(_seoul_tz()).isoformat(),
             "library_version": library_version,
             "source": "debug_ui",
         },
@@ -132,6 +132,13 @@ def _default_assertion() -> dict[str, Any]:
 
 def _sensitive_key(key: str) -> bool:
     return key.replace("-", "_").lower() in SENSITIVE_KEYS
+
+
+def _seoul_tz() -> ZoneInfo | timezone:
+    try:
+        return ZoneInfo("Asia/Seoul")
+    except ZoneInfoNotFoundError:
+        return timezone(timedelta(hours=9))
 
 
 def _redact_url_text(value: str) -> str:

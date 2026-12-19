@@ -2,6 +2,20 @@
 
 from ._ratelimit import AsyncTokenBucket
 from ._schema_drift import SchemaDriftMode, VworldSchemaDriftWarning
+from .admin_boundary import (
+    ADMIN_BOUNDARY_DATASETS,
+    ADMIN_CODE_PROP,
+    ADMIN_FULL_NAME_PROP,
+    ADMIN_LEVEL_PROP,
+    ADMIN_NAME_PROP,
+    AdminBoundaryDatasetMeta,
+    AdminBoundaryLevel,
+    AdminBoundarySource,
+    get_admin_boundary_dataset,
+    normalize_admin_feature_collection,
+    resolve_admin_level_for_zoom,
+    sanitize_admin_codes,
+)
 from .catalog import (
     API_CATALOG,
     API_CATALOG_BY_FUNCTION,
@@ -16,7 +30,14 @@ from .catalog import (
     get_data_service,
     list_api_catalog,
 )
-from .client import VworldClient
+from .client import (
+    VWORLD_OVERSEAS_SATELLITE_MAX_ZOOM,
+    OverseasSatelliteCategory,
+    OverseasSatelliteEndpoint,
+    OverseasSatelliteFormat,
+    VworldClient,
+    overseas_satellite_tile_url_template,
+)
 from .debug import (
     DEBUG_FUNCTION_LABELS,
     DebugRun,
@@ -96,14 +117,23 @@ from .processor import (
 )
 
 __all__ = [
+    "ADMIN_BOUNDARY_DATASETS",
+    "ADMIN_CODE_PROP",
+    "ADMIN_FULL_NAME_PROP",
+    "ADMIN_LEVEL_PROP",
+    "ADMIN_NAME_PROP",
     "API_CATALOG",
     "API_CATALOG_BY_FUNCTION",
     "DATA_SERVICES",
     "DATA_SERVICE_BY_ID",
     "DEBUG_FUNCTION_LABELS",
     "VWORLD_AUTH_KEY_URL",
+    "VWORLD_OVERSEAS_SATELLITE_MAX_ZOOM",
     "AddressCategory",
     "AddressType",
+    "AdminBoundaryDatasetMeta",
+    "AdminBoundaryLevel",
+    "AdminBoundarySource",
     "ApiCatalogEntry",
     "ApiParameter",
     "AsyncTokenBucket",
@@ -118,6 +148,9 @@ __all__ = [
     "LatLon",
     "LegendType",
     "LonLat",
+    "OverseasSatelliteCategory",
+    "OverseasSatelliteEndpoint",
+    "OverseasSatelliteFormat",
     "PointLike",
     "ProcessedVworldResponse",
     "ReverseGeocodeType",
@@ -145,6 +178,7 @@ __all__ = [
     "debug_get_data_feature",
     "debug_reverse_geocode",
     "debug_search",
+    "get_admin_boundary_dataset",
     "get_api_catalog_entry",
     "get_data_service",
     "has_next_page",
@@ -155,6 +189,8 @@ __all__ = [
     "make_cache_key",
     "make_response_metadata",
     "next_page_no",
+    "normalize_admin_feature_collection",
+    "overseas_satellite_tile_url_template",
     "parse_data_feature_response",
     "parse_geocode_response",
     "parse_reverse_geocode_response",
@@ -168,11 +204,13 @@ __all__ = [
     "raw_to_json_safe",
     "redact_credentials_in_text",
     "request_params_from_url",
+    "resolve_admin_level_for_zoom",
     "response_items",
     "response_page_info",
     "response_root",
     "response_status",
     "run_debug_function",
+    "sanitize_admin_codes",
     "sanitize_request_params",
     "to_json_safe_raw",
 ]
