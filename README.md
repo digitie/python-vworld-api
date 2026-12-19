@@ -227,6 +227,53 @@ print(url)
 # https://api.vworld.kr/req/wmts/1.0.0/{key}/Base/11/793/1746.png
 ```
 
+## 해외 위성영상 테마 및 행정구역 경계 (`maplibre-vworld-react` 연동)
+
+`maplibre-vworld-react`와 동일한 계약으로 해외 위성영상 테마 36종(`cities`/`disaster`) 및
+Track B 행정구역 경계(`sido`/`sigg`/`emd`/`ri`)를 조회할 수 있습니다.
+
+```python
+import asyncio
+from vworld import (
+    VWORLD_OVERSEAS_SATELLITE_MAX_ZOOM,
+    VworldClient,
+    overseas_satellite_tile_url_template,
+    resolve_admin_level_for_zoom,
+)
+
+
+async def main() -> None:
+    # 해외 위성영상 테마 URL 템플릿 (wmts: {z}/{x}/{y}, ogc-tiles: {z}/{y}/{x})
+    template = overseas_satellite_tile_url_template(
+        "발급받은_인증키",
+        category="cities",
+        year=2025,
+        city="Oslo",
+        endpoint="wmts",
+    )
+    print(template, VWORLD_OVERSEAS_SATELLITE_MAX_ZOOM["cities"])
+
+    async with VworldClient.from_env() as client:
+        tile = await client.get_overseas_satellite_tile("cities", 2025, "Oslo", 11, 1086, 596)
+        print(len(tile.content), tile.content_type)
+
+        # 줌 레벨 기반 행정경계 조회 → maplibre-vworld-react <AdminBoundaryLayer data={...} /> 직결
+        level = resolve_admin_level_for_zoom(14)  # "emd"
+        geojson = await client.get_admin_boundaries(
+            level,
+            source="data-api",  # 또는 "ogc"
+            codes=["11650108"],
+        )
+        print(geojson["type"], len(geojson["features"]))
+
+
+asyncio.run(main())
+```
+
+정규화된 각 피처의 `properties`에는 `__vworld_code`, `__vworld_name`, `__vworld_full_name`,
+`__vworld_level`이 포함되어 `maplibre-vworld-react`의 `<AdminBoundaryLayer data={...} />`에
+그대로 전달할 수 있습니다.
+
 ## 원천 형식 변경 감지
 
 REST JSON 응답은 dict 그대로 돌려주지만, 소비자가 읽는 항목 키는 라이브러리가 고정해 두고 응답마다

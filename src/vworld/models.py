@@ -6,12 +6,21 @@ from enum import Enum
 from math import isfinite
 from typing import Any, TypeAlias
 
-from pydantic import BaseModel, ConfigDict, ValidationInfo, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    ValidationError,
+    ValidationInfo,
+    field_validator,
+    model_validator,
+)
 
 from .exceptions import VworldInvalidParameterError
 
 
 def _require_finite_number(value: Any, name: str) -> float:
+    if isinstance(value, bool):
+        raise VworldInvalidParameterError(f"{name} must be a finite number")
     try:
         number = float(value)
     except (TypeError, ValueError) as exc:
@@ -41,7 +50,16 @@ class _FrozenModel(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     def __init__(self, **data: Any) -> None:
-        super().__init__(**data)
+        try:
+            super().__init__(**data)
+        except ValidationError as exc:
+            for err in exc.errors():
+                ctx = err.get("ctx")
+                if isinstance(ctx, dict) and isinstance(
+                    ctx.get("error"), VworldInvalidParameterError
+                ):
+                    raise ctx["error"] from None
+            raise
 
 
 class Crs(str, Enum):

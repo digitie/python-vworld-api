@@ -17,7 +17,7 @@ class VworldRateLimitError(VworldError):
     """Daily or service quota exceeded."""
 
 
-class VworldInvalidParameterError(VworldError):
+class VworldInvalidParameterError(VworldError, ValueError):
     """Invalid parameter detected before sending the HTTP request."""
 
 

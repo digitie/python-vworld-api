@@ -1,5 +1,15 @@
 # 변경 기록
 
+## 미출시 — 보안·계약 수정 및 `maplibre-vworld-react` 정렬
+
+- **Security**: `build_rest_url`·`_build_url`·`_get`에서 상대 경로만 허용해 cross-origin API 키 유출을 차단하고, 기존 쿼리가 있는 경로에서 이중 `?`가 생기지 않도록 병합한다.
+- **Security**: WMTS/TMS 테마 타일 URL 빌더에서 `.`, `..`, `/`, `\` 경로 세그먼트를 거부한다.
+- **Security**: `DebugRun`의 `input`·요청/응답 헤더(`Cookie`/`Set-Cookie` 포함)·`endpoint` 마스킹을 보강하고, `redact_credentials_in_text`가 `/req/wmts/vector/...` 경로와 `apikey`/`api-key`/`auth-key`/`service-key`를 마스킹하도록 확장한다.
+- **Added**: 해외 위성영상 테마 36종(`wmts`/`ogc-tiles`, `VWORLD_OVERSEAS_SATELLITE_MAX_ZOOM`, `overseas_satellite_tile_url_template`, `VworldClient.overseas_satellite_tile_url`, `VworldClient.get_overseas_satellite_tile`)을 추가한다.
+- **Added**: Track B 행정구역 경계(`ADMIN_BOUNDARY_DATASETS`, `resolve_admin_level_for_zoom`, `sanitize_admin_codes`, `normalize_admin_feature_collection`, `VworldClient.admin_boundary_url`, `VworldClient.get_admin_boundaries`)를 추가해 `maplibre-vworld-react` `<AdminBoundaryLayer>`와 직접 호환되는 GeoJSON을 반환한다.
+- **Added**: 시크릿 게이트 라이브 E2E 워크플로(`.github/workflows/live-e2e.yml`)를 추가하고 `tests/test_live_api.py` 커버리지를 확장한다.
+- **Fixed**: REST JSON 메서드의 JSONP `callback` 언래핑, `iter_pages`의 단조 증가 페이지 검증 및 `VworldNoDataError` 정상 종료, `*_latlon` WGS84 범위 검증, `VworldInvalidParameterError(VworldError, ValueError)` 계층 통일, `make_cache_key`의 Pydantic 모델/`set` 지원, `request_params_from_url`의 중복 키 보존, `.env` UTF-8 BOM/`export ` 처리, 바이너리 이미지 `.text` 디코딩 생략, `httpx.TooManyRedirects` 즉시 실패 처리를 적용한다.
+
 ## 미출시 — 형식 변경 감지
 
 - Search·Geocoder(`getcoord`·`getaddress`)·2D Data `GetFeature` 응답의 항목 키를 고정 표로

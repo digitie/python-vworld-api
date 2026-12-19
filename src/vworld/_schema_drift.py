@@ -22,7 +22,11 @@ import warnings
 from collections.abc import Iterable, Mapping
 from typing import Any, Literal
 
-from .exceptions import VworldSchemaDriftError, VworldServerError
+from .exceptions import (
+    VworldInvalidParameterError,
+    VworldSchemaDriftError,
+    VworldServerError,
+)
 
 SchemaDriftMode = Literal["raise", "warn"]
 """``raise``(기본) — :class:`VworldSchemaDriftError`. ``warn`` — 경고만 낸다."""
@@ -87,7 +91,7 @@ DATA_FEATURE_FIELDS: FieldPaths = _paths("type", "id", "geometry", "properties")
 
 def validate_mode(mode: str) -> SchemaDriftMode:
     if mode not in ("raise", "warn"):
-        raise ValueError("schema_drift must be 'raise' or 'warn'")
+        raise VworldInvalidParameterError("schema_drift must be 'raise' or 'warn'")
     return "raise" if mode == "raise" else "warn"
 
 

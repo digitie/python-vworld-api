@@ -8,14 +8,17 @@ async-only·공통 TPS 구현 및 오프라인 검증 완료. 독립 리뷰 2인
 
 ## 마지막 갱신
 
-2026-05-28
+2026-12-20
 
 ## 완료된 항목
 
 - [x] VWorld REST API 2.0 클라이언트 (Search, Geocoder, 2D Data)
 - [x] OGC API 래퍼 (WMS GetCapabilities/GetMap/GetFeatureInfo, WFS GetCapabilities/DescribeFeatureType/GetFeature)
 - [x] Legend, StaticMap Image API 2.0
-- [x] WMTS/TMS 타일 엔드포인트
+- [x] WMTS/TMS 타일 엔드포인트 및 해외 위성영상 테마 (`wmts`/`ogc-tiles`)
+- [x] Track B 행정구역 경계(`sido`/`sigg`/`emd`/`ri`) 정규화 및 조회 (`maplibre-vworld-react` 호환)
+- [x] 보안·마스킹·계약 감사 수정 (origin 검증, 경로 traversal 차단, JSONP, 페이지네이션, 예외 계층, 디버그 마스킹)
+- [x] 시크릿 게이트 라이브 E2E 워크플로 (`.github/workflows/live-e2e.yml`)
 - [x] VworldClient 하나로 통합한 native async HTTP 및 공통 TPS
 - [x] 공식 2D Data 카탈로그 158개 service ID
 - [x] Pydantic v2 공개 모델

@@ -23,17 +23,18 @@ description: VWorld REST, OGC, image, WMTS, TMS API용 `vworld` Python client를
 
 ```
 src/vworld/
-  client.py      # VworldClient native async 진입점
-  _http.py       # HTTP helper, 오류-예외 매핑
-  _params.py     # 파라미터 정규화, 검증
-  models.py      # 공개 Pydantic v2 모델, enum
-  catalog.py     # 공식 158-entry API 카탈로그
-  parser.py      # VWorld JSON → Pydantic 파싱
-  processor.py   # 파싱 결과 → 공통 비교 형태 정규화
-  debug.py       # fixture 생성용 디버그 실행기
-  metadata.py    # 응답 메타데이터, 민감정보 제거
-  pagination.py  # 페이지네이션 헬퍼
-  exceptions.py  # 예외 계층
+  client.py          # VworldClient native async 진입점 (해외 위성영상 테마·행정경계 포함)
+  admin_boundary.py  # Track B 행정구역 경계(sido/sigg/emd/ri) 정규화 및 파라미터 조립
+  _http.py           # HTTP helper, 오류-예외 매핑, JSONP 언래핑, origin 검증
+  _params.py         # 파라미터 정규화, 검증
+  models.py          # 공개 Pydantic v2 모델, enum
+  catalog.py         # 공식 158-entry API 카탈로그
+  parser.py          # VWorld JSON → Pydantic 파싱
+  processor.py       # 파싱 결과 → 공통 비교 형태 정규화
+  debug.py           # fixture 생성용 디버그 실행기
+  metadata.py        # 응답 메타데이터, 민감정보 제거 (WMTS/Vector/TMS 경로 및 쿼리 키)
+  pagination.py      # 페이지네이션 헬퍼
+  exceptions.py      # 예외 계층 (VworldInvalidParameterError는 VworldError·ValueError 하위)
 
 debug-ui/          # Streamlit 디버그 UI (별도 패키지)
 tests/             # offline 테스트 + live smoke 테스트
