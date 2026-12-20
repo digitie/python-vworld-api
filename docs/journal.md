@@ -1,5 +1,12 @@
 # 작업 기록
 
+## 2026-12-20 — 선택 경계 조회 검증
+
+검토 C에서 보고된 빈 문자열과 빈 바이트열도 단일 값으로 거부하도록 회귀 시험을 추가했다.
+검토 D의 혼합 목록과 선행 0을 확인하고 잘못된 선택은 전송 횟수가 0임을 명시적으로 검증했다.
+
+OGC와 2D Data의 URL 및 비동기 조회에서 잘못된 코드가 전체 조회로 바뀌는 문제를 재현하고 차단했다. 오프라인 246건, 라이브 7건, Ruff, mypy, compileall을 통과했다. 별도 시군구 조회에서 간헐적인 `INCORRECT_KEY` 응답 뒤 두 경로 모두 11110 한 건을 확인했다. 기본·위성·하이브리드·백지도·야간 타일은 모두 실제 이미지로 응답했다.
+
 ## 2026-12-20 — 보안·계약 감사 수정 및 maplibre-vworld-react PR #38 정렬
 
 - 보안·마스킹 강화: `build_rest_url`/`_build_url`/`_get`의 cross-origin URL 차단 및 이중 `?` 쿼리 병합 수정, WMTS/TMS 테마 타일 경로 세그먼트 traversal 차단, `DebugRun`의 `input`/헤더/`Cookie`/`Set-Cookie`/`endpoint` 마스킹 보강, `redact_credentials_in_text`의 벡터 타일 경로(`/req/wmts/vector/...`) 및 `apikey`/`api-key`/`auth-key`/`service-key` 마스킹 확장.

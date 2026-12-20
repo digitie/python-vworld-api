@@ -247,3 +247,21 @@ async def test_client_get_admin_boundaries_ogc_and_data_api(client: VworldClient
     data_query = parse_qs(urlparse(str(http_mock.calls[1].request.url)).query)
     assert data_query["data"] == ["LT_C_ADEMD_INFO"]
     assert data_query["attrFilter"] == ["emd_cd:in:11650108,11680101"]
+
+
+@pytest.mark.parametrize("source", ["ogc", "data-api"])
+async def test_invalid_boundary_selection_never_fetches_all(client, http_mock, source):
+    for codes in (["bad'code", " "], "11110", "", b"", b"11110", [None], [True]):
+        with pytest.raises(VworldInvalidParameterError):
+            client.admin_boundary_url("sigg", source=source, codes=codes)
+        with pytest.raises(VworldInvalidParameterError):
+            await client.get_admin_boundaries("sigg", source=source, codes=codes)
+    assert client.admin_boundary_url("sigg", source=source, codes=[]) == (
+        client.admin_boundary_url("sigg", source=source)
+    )
+    assert http_mock.calls == []
+    # 숫자는 문자열로 강제 변환하지 않으며 유효한 코드의 앞자리 0은 보존한다.
+    mixed = client.admin_boundary_url("sigg", source=source, codes=["00110", 11140, "11110"])
+    expected = client.admin_boundary_url("sigg", source=source, codes=["00110", "11110"])
+    assert mixed == expected
+    assert "00110" in mixed and "11140" not in mixed

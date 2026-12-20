@@ -12,6 +12,7 @@ async-only·공통 TPS 구현 및 오프라인 검증 완료. 독립 리뷰 2인
 
 ## 완료된 항목
 
+- [x] OGC 및 2D Data에서 잘못된 행정구역 선택(단일 문자열·바이트열 포함)으로 인한 전체 조회 차단
 - [x] VWorld REST API 2.0 클라이언트 (Search, Geocoder, 2D Data)
 - [x] OGC API 래퍼 (WMS GetCapabilities/GetMap/GetFeatureInfo, WFS GetCapabilities/DescribeFeatureType/GetFeature)
 - [x] Legend, StaticMap Image API 2.0
