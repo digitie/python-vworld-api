@@ -1,5 +1,9 @@
 # 변경 기록
 
+## 미출시 — 행정구역 선택 필터
+
+- **Fixed**: 비어 있지 않은 `codes`에 유효한 문자열이 없으면 필터 없는 조회 대신 `VworldInvalidParameterError`를 낸다.
+
 ## 미출시 — 보안·계약 수정 및 `maplibre-vworld-react` 정렬
 
 - **Security**: `build_rest_url`·`_build_url`·`_get`에서 상대 경로만 허용해 cross-origin API 키 유출을 차단하고, 기존 쿼리가 있는 경로에서 이중 `?`가 생기지 않도록 병합한다.

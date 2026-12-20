@@ -272,7 +272,9 @@ asyncio.run(main())
 
 정규화된 각 피처의 `properties`에는 `__vworld_code`, `__vworld_name`, `__vworld_full_name`,
 `__vworld_level`이 포함되어 `maplibre-vworld-react`의 `<AdminBoundaryLayer data={...} />`에
-그대로 전달할 수 있습니다.
+그대로 전달할 수 있습니다. 예를 들어 `await client.get_admin_boundaries("sigg", codes=["11110"])`의
+결과에 `selectedCode="11110"`을 지정합니다. 빈 목록은 선택 필터를 생략합니다.
+비어 있지 않은 목록에 유효한 문자열이 없으면 `VworldInvalidParameterError`가 발생합니다.
 
 ## 원천 형식 변경 감지
 
