@@ -129,10 +129,20 @@ def sanitize_admin_codes(codes: Sequence[str] | None) -> list[str]:
         return []
     result: list[str] = []
     for raw in codes:
-        text = str(raw).strip()
+        if not isinstance(raw, str):
+            continue
+        text = raw.strip()
         if _ADMIN_CODE_RE.match(text):
             result.append(text)
     return result
+
+
+def _selection_codes(codes: Sequence[str] | None) -> list[str]:
+    # 잘못된 선택 조건을 필터 없는 전체 조회로 바꾸지 않는다.
+    valid = sanitize_admin_codes(codes)
+    if codes and not valid:
+        raise VworldInvalidParameterError("codes must contain a valid administrative code")
+    return valid
 
 
 def _make_admin_boundary_ogc_params(
@@ -152,7 +162,7 @@ def _make_admin_boundary_ogc_params(
         "crs": crs,
         "bbox": bbox_param(bbox),
     }
-    clean_codes = sanitize_admin_codes(codes)
+    clean_codes = _selection_codes(codes)
     if len(clean_codes) == 1:
         params["filter"] = f"{meta.code_field}='{clean_codes[0]}'"
         params["filter-lang"] = "cql2-text"
@@ -179,7 +189,7 @@ def _make_admin_boundary_data_params(
     validate_page(page)
     bbox_str = bbox_param(bbox)
     geom_filter = f"BOX({bbox_str})" if bbox_str is not None else None
-    clean_codes = sanitize_admin_codes(codes)
+    clean_codes = _selection_codes(codes)
     attr_filter: str | None = None
     if len(clean_codes) == 1:
         attr_filter = f"{meta.code_field}:=:{clean_codes[0]}"
