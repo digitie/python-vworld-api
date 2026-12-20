@@ -259,3 +259,9 @@ async def test_invalid_boundary_selection_never_fetches_all(client, http_mock, s
     assert client.admin_boundary_url("sigg", source=source, codes=[]) == (
         client.admin_boundary_url("sigg", source=source)
     )
+    assert http_mock.calls == []
+    # 숫자는 문자열로 강제 변환하지 않으며 유효한 코드의 앞자리 0은 보존한다.
+    mixed = client.admin_boundary_url("sigg", source=source, codes=["00110", 11140, "11110"])
+    expected = client.admin_boundary_url("sigg", source=source, codes=["00110", "11110"])
+    assert mixed == expected
+    assert "00110" in mixed and "11140" not in mixed
