@@ -140,7 +140,7 @@ def sanitize_admin_codes(codes: Sequence[str] | None) -> list[str]:
 def _selection_codes(codes: Sequence[str] | None) -> list[str]:
     # 잘못된 선택 조건을 필터 없는 전체 조회로 바꾸지 않는다.
     valid = sanitize_admin_codes(codes)
-    if codes and not valid:
+    if isinstance(codes, str | bytes) or (codes and not valid):
         raise VworldInvalidParameterError("codes must contain a valid administrative code")
     return valid
 

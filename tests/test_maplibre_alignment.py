@@ -251,7 +251,7 @@ async def test_client_get_admin_boundaries_ogc_and_data_api(client: VworldClient
 
 @pytest.mark.parametrize("source", ["ogc", "data-api"])
 async def test_invalid_boundary_selection_never_fetches_all(client, http_mock, source):
-    for codes in (["bad'code", " "], "11110", [None], [True]):
+    for codes in (["bad'code", " "], "11110", "", b"", b"11110", [None], [True]):
         with pytest.raises(VworldInvalidParameterError):
             client.admin_boundary_url("sigg", source=source, codes=codes)
         with pytest.raises(VworldInvalidParameterError):

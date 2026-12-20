@@ -3,6 +3,7 @@
 ## 행정구역 선택
 
 `admin_boundary_url`과 `get_admin_boundaries`는 OGC 및 2D Data 모두 `codes`를 검증한다. 생략하거나 빈 목록이면 코드 필터가 없다. 유효한 문자열과 잘못된 값이 섞이면 유효한 코드만 쓴다. 비어 있지 않은 목록에서 유효한 코드가 하나도 남지 않으면 요청 전에 `VworldInvalidParameterError`를 낸다.
+목록 대신 단일 문자열이나 바이트열을 넘기면 길이에 관계없이 거부한다.
 
 이 문서는 현재 `vworld`가 어떤 VWorld API를 구현했는지, 무엇을 의도적으로 제외했는지 기록한다.
 

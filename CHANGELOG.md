@@ -3,6 +3,7 @@
 ## 미출시 — 행정구역 선택 필터
 
 - **Fixed**: 비어 있지 않은 `codes`에 유효한 문자열이 없으면 필터 없는 조회 대신 `VworldInvalidParameterError`를 낸다.
+- 목록 대신 단일 문자열이나 바이트열을 넘기면 길이에 관계없이 거부한다.
 
 ## 미출시 — 보안·계약 수정 및 `maplibre-vworld-react` 정렬
 
