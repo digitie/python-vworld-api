@@ -3,7 +3,7 @@ from __future__ import annotations
 import asyncio
 import os
 from collections.abc import Awaitable, Callable
-from typing import Any, TypeVar
+from typing import Any
 
 import pytest
 
@@ -24,7 +24,6 @@ from vworld.exceptions import (
 )
 
 pytestmark = pytest.mark.live
-T = TypeVar("T")
 
 
 @pytest.fixture
@@ -53,7 +52,7 @@ def _status(payload: dict[str, Any]) -> str:
     return status
 
 
-async def _live_call(
+async def _live_call[T](
     call: Callable[[], Awaitable[T]],
     *,
     skip_auth_error: bool = False,

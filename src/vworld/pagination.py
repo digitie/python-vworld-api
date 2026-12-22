@@ -4,11 +4,9 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
 from dataclasses import dataclass
-from typing import Any, TypeVar
+from typing import Any
 
 from .exceptions import VworldInvalidParameterError, VworldNoDataError, VworldServerError
-
-TPage = TypeVar("TPage", bound=Mapping[str, Any])
 
 
 @dataclass(frozen=True, slots=True)
@@ -104,7 +102,7 @@ def response_items(payload: Mapping[str, Any]) -> list[dict[str, Any]]:
     return _normalize_items(result.get("items"), "response.result.items")
 
 
-async def iter_pages(
+async def iter_pages[TPage: Mapping[str, Any]](
     fetch_page: Callable[[int], Awaitable[TPage]],
     *,
     start_page: int = 1,

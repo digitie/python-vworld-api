@@ -6,14 +6,14 @@ import hashlib
 import json
 import re
 from collections.abc import Mapping
-from datetime import date, datetime, time, timezone
+from datetime import UTC, date, datetime, time
 from enum import Enum
-from typing import Any, Literal, TypeAlias
+from typing import Any, Literal
 from urllib.parse import parse_qsl, urlsplit
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-JsonValue: TypeAlias = bool | int | float | str | list["JsonValue"] | dict[str, "JsonValue"] | None
+JsonValue = bool | int | float | str | list["JsonValue"] | dict[str, "JsonValue"] | None
 
 PROVIDER: Literal["vworld"] = "vworld"
 
@@ -47,7 +47,7 @@ class VworldResponseMetadata(BaseModel):
     service_name: str
     endpoint: str
     request_params: dict[str, Any] = Field(default_factory=dict)
-    collected_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    collected_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
     @field_validator("request_params", mode="before")
     @classmethod
@@ -114,7 +114,7 @@ def make_response_metadata(
         service_name=service_name,
         endpoint=endpoint,
         request_params=sanitize_request_params(request_params or {}),
-        collected_at=collected_at or datetime.now(timezone.utc),
+        collected_at=collected_at or datetime.now(UTC),
     )
 
 

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 
 import pytest
 from pydantic import ValidationError
@@ -36,7 +36,7 @@ def test_metadata_factory_sanitizes_and_freezes() -> None:
         service_name="search",
         endpoint="/req/search",
         request_params={"query": "판교", "key": "secret"},
-        collected_at=datetime(2026, 5, 7, tzinfo=timezone.utc),
+        collected_at=datetime(2026, 5, 7, tzinfo=UTC),
     )
 
     assert isinstance(metadata, VworldResponseMetadata)
