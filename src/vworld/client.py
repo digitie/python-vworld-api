@@ -6,7 +6,7 @@ import os
 from collections.abc import AsyncIterator, Mapping, Sequence
 from enum import Enum
 from pathlib import Path
-from typing import Any, Literal, TypeAlias
+from typing import Any, Literal
 from urllib.parse import quote, urlencode
 
 from ._http import _VworldHttp
@@ -66,14 +66,14 @@ from .pagination import iter_pages as iter_vworld_pages
 from .pagination import response_items
 
 JsonObject = dict[str, Any]
-SearchCategory: TypeAlias = (
+SearchCategory = (
     str
     | AddressCategory
     | DistrictCategory
     | list[str | AddressCategory | DistrictCategory]
     | tuple[str | AddressCategory | DistrictCategory, ...]
 )
-StringList: TypeAlias = str | list[str] | tuple[str, ...]
+StringList = str | list[str] | tuple[str, ...]
 
 
 _REST_VERSION = "2.0"

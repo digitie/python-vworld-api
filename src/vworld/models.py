@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from enum import Enum
 from math import isfinite
-from typing import Any, TypeAlias
+from typing import Any
 
 from pydantic import (
     BaseModel,
@@ -267,8 +267,8 @@ class BBox(_FrozenModel):
         return (self.minx, self.miny, self.maxx, self.maxy)
 
 
-PointLike: TypeAlias = str | tuple[float, float] | LatLon | LonLat
-BBoxLike: TypeAlias = str | tuple[float, float, float, float] | BBox
+PointLike = str | tuple[float, float] | LatLon | LonLat
+BBoxLike = str | tuple[float, float, float, float] | BBox
 
 
 def latlon(lat: float, lon: float) -> LatLon:
