@@ -1,5 +1,9 @@
 # 변경 기록
 
+## 2026-12-22 — Python 3.12 통일
+
+- Python 기준을 3.12로 올렸다(`requires-python >=3.12`). 쓰는 앱이 모두 3.12다. CI도 3.12 하나로 돌린다. 공개 API와 해석 결과는 그대로다.
+
 ## 미출시 — 행정구역 선택 필터
 
 - **Fixed**: 비어 있지 않은 `codes`에 유효한 문자열이 없으면 필터 없는 조회 대신 `VworldInvalidParameterError`를 낸다.
